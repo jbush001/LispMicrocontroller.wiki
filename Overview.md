@@ -38,7 +38,7 @@ The compiler converts the LISP code into bytecode, which is then executed by a m
 
 Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  
 
-The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  As such, the stack frame is set up as follows:
+The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like the following:
 
 <table>
  <tr><td>param_n
