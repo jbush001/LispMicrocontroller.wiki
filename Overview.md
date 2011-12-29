@@ -32,6 +32,8 @@ There are a number of built-in functions:
   - (break [_expr_]) Break out of a loop, with an optional value 
   - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
 
+Note that it currently does not support closures.
+
 ## Implementation
 
 The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
@@ -55,6 +57,8 @@ The stack grows downwards. When a function call is made, the caller pushes the p
 When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It then pushes the return address.  A called function may then use the 'reserve' instruction to allocate space for local variables.
 
 The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
+
+Tail-call optimization is currently not-supported.  It's is relatively easy to detect tail calls given the internal representation that the compiler uses, but with the caller-cleans-stack implementation precludes the callee properly replacing the old frame.
 
 The processor uses a single, unified address space for all memory.  The memory map looks like the following:
 
