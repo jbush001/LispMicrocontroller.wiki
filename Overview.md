@@ -34,6 +34,6 @@ There are a number of built-in functions:
 
 ## Implementation
 
-The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle, random-logic processor core.  The processor is a hardware stack machine, which uses stack based operands.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.
+The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle, random-logic processor core.  The processor is a hardware stack machine.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.
 
 Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  
