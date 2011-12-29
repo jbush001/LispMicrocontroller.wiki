@@ -34,9 +34,9 @@ There are a number of built-in functions:
 
 ## Implementation
 
-The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle, random-logic processor core.  The processor is a hardware stack machine.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.
+The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
-Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  
+Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
 The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like the following:
 
@@ -56,14 +56,14 @@ When the function call is made, the processor will automatically push the curren
 
 The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
 
-The processor uses a single, unified memory space for all data.  The memory map looks like the following:
+The processor uses a single, unified address space for all memory.  The memory map looks like the following:
 
 <table>
  <tr><td>0-code size<td>Instructions
  <tr><td>code size - end of globals <td>Global Variables
  <tr><td>end of globals-28kw<td>Heap Space
  <tr><td>28kw-~32kw<td>Stack
- <tr><td>128 bytes<td>Hardware registers
+ <tr><td>128 bytes<td>Hardware control registers (GPIOs, etc)
 </table>
 
 4kwords (4096 20-bit memory addresses) are used to store the stack, which starts just below the hardware register area in memory.  It grows towards the heap.
