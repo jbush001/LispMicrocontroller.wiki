@@ -37,3 +37,70 @@ There are a number of built-in functions:
 The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle, random-logic processor core.  The processor is a hardware stack machine.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.
 
 Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  
+
+Instructions are encoded in 5 bits, so 4 instructions can fit into a machine word.  The processor just unpacks them as it goes.  Most instructions use only stack operands and can be encoded with just the opcode.  However, there are some that have an instruction operand (for example, push), and these encode the immediate part using the remainder of the bits in the word. 
+
+The following instructions are supported:
+
+<table>
+  <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Effect<th>Description
+  <tr><td>nop<td>No<td>0<td>1<td>( -- )<td>Do nothing.  Used to pad instruction words.
+  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param1 param0 function -- param_n ... param1 param0 retval )<td> Transfer control to a function (save return information)
+  <tr><td>return<td>No<td>2<td>3<td>( retval -- retval )<td>Return execution to function that called the current one.
+  <tr><td>pop<td>No<td>3<td>2<td>( value -- )<td>Remove the top element from the stack
+  <tr><td>load<td>No<td>4<td>2<td>( ptr -- value )<td>Load a value from memory
+  <tr><td>store<td>No<td>5<td>4<td>( value ptr -- )<td>Store a value to memory
+  <tr><td>add<td>No<td>6<td>2<td>( augend addend -- sum )<td>Add top two values on stack and push result back on stack
+  <tr><td>sub<td>No<td>7<td>2<td>( subtrahend minuend -- difference )<td>As above, but subtract
+  <tr><td>rest<td>No<td>8<td>2<td>( ptr -- rest )<td>Given a list element, return the next pointer (rest of list) 
+  <tr><td>greater<td>No<td>9<td>2<td>( val2 val1 -- result)<td>Compare the top two stack values and set the top of stack to 1 if val1 is greater than val2 (otherwise set top of stack to zero)
+  <tr><td>greater or equal<td>No<td>10<td>2<td>( val2 val1 -- result)<td>As above, except set value to 1 if greater or equal.
+  <tr><td>equal<td>No<td>11<td>2<td>( val2 val1 -- result)<td>As above, except test equality
+  <tr><td>not equal<td>No<td>12<td>2<td>( val2 val1 -- result)<td>As above, except test inequality
+  <tr><td>dup<td>No<td>13<td>2<td>( val -- val val )<td>Push another copy of the value on the top of the stack onto the stack.
+  <tr><td>get tag<td>No<td>13<td>1<td>( val -- tag )<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
+  <tr><td>set tag<td>No<td>14<td>2<td>( newtag val -- val' )<td>Update the tag field of a value on the stack without modifying the data portion.
+  <tr><td>and<td>No<td>16<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical AND of two elements on stack
+  <tr><td>or<td>No<td>17<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical OR of two elements on stack
+  <tr><td>xor<td>No<td>18<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical  exclusive-OR of two elements on stack
+  <tr><td>lshift<td>No<td>19<td>2<td>( val1 val2 -- result )<td>As add, except logical shift left of two elements on stack
+  <tr><td>rshift<td>No<td>20<td>2<td>( val1 val2 -- result )<td>As add, except logical shift right (not sign extended) of two elements on stack
+  <tr><td>getbp<td>No<td>21<td>1<td>(  -- bpval )<td>Push current base pointer value onto stack
+  <tr><td>reserve<td>Yes<td>24<td>2<td>( -- ... )<td>Move the stack pointer down by _n_ slots to make space for local variables.
+  <tr><td>push<td>Yes<td>25<td>2<td>( -- val )<td>Push integer immediate value onto top of stack. 
+  <tr><td>goto<td>Yes<td>26<td>1<td>( -- )<td>Unconditional branch to current instruction pointer + offset (sign extended)
+  <tr><td>branch if false<td>Yes<td>27<td>3<td>( testval -- )<td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
+  <tr><td>get local<td>Yes<td>29<td>3<td>( -- val )<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
+  <tr><td>set local<td>Yes<td>30<td>3<td>( val -- )<td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
+  <tr><td>cleanup<td>Yes<td>31<td>1<td> ( param param param retval -- retval)<td>Remove &lt;param&gt; values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
+</table>
+
+The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  As such, the stack frame is set up as follows:
+
+<table>
+ <tr><td>param_n
+ <tr><td>...
+ <tr><td>param_1
+ <tr><td>param_0
+ <tr><td>previous base pointer
+ <tr><td>return address
+ <tr><td>local_0
+ <tr><td>...
+ <tr><td>local_n
+</table>
+
+When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It will then push the return address.  A called function may then use reserve to allocate space for local variables.
+
+The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
+
+The processor uses a single, unified memory space for all data.  The memory map looks like the following:
+
+<table>
+ <tr><td>0-code size<td>Instructions
+ <tr><td>code size - end of globals <td>Global Variables
+ <tr><td>end of globals-28kw<td>Heap Space
+ <tr><td>28kw-~32kw<td>Stack
+ <tr><td>128 bytes<td>Hardware registers
+</table>
+
+4kwords (4096 20-bit memory addresses) are used to store the stack, which starts just below the hardware register area in memory.  It grows towards the heap.
