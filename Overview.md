@@ -23,7 +23,7 @@ There are a number of built-in functions:
 
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
-  - (cons _first_ _rest_) Allocates a new cell.  Takes two arguments, which are the first and rest pointers respectively.
+  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
   - (lambda (_arg1_ _arg2_...) _expr_) Creates a new function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
   - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) expr expr expr) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
