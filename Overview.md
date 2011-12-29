@@ -21,9 +21,16 @@ The compiler supports a simple LISP macro processor.  When a macro is invoked, t
 
 There are a number of built-in functions:
 
-  - **first** Returns the first element of a list.  Same as car function in other LISP implementations.
-  - **rest** Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
-  - **cons** Allocates a new cell.  Takes two arguments, which are the first and rest pointers respectively.
+  - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
+  - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
+  - (cons _first_ _rest_) Allocates a new cell.  Takes two arguments, which are the first and rest pointers respectively.
+  - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) expr expr expr) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
+  - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
+  - (while _loop cond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
+  - (break [_expr_]) Break out of a loop, with an optional value 
+  - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
 
 ## Implementation
 
