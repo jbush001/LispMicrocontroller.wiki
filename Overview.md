@@ -101,7 +101,7 @@ The following instructions are supported:
   <tr><td>reserve<td>Yes<td>24<td>2<td>( -- ... )<td>Move the stack pointer down by _n_ slots to make space for local variables.
   <tr><td>push<td>Yes<td>25<td>2<td>( -- val )<td>Push integer immediate value onto top of stack. 
   <tr><td>goto<td>Yes<td>26<td>1<td>( -- )<td>Unconditional branch to current instruction pointer + offset (sign extended)
-  <tr><td>branch if false<td>Yes<td>27<td>3<td>( testval -- )<td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
+  <tr><td>branch if false<td>Yes<td>27<td>2<td>( testval -- )<td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
   <tr><td>get local<td>Yes<td>29<td>3<td>( -- val )<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
   <tr><td>set local<td>Yes<td>30<td>3<td>( val -- )<td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
   <tr><td>cleanup<td>Yes<td>31<td>1<td> ( param param param retval -- retval)<td>Remove &lt;param&gt; values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
