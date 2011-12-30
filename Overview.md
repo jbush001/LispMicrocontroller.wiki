@@ -4,7 +4,7 @@
 
 The language used is a lexically scoped LISP dialect.  Three basic types are supported:
 
-- List nodes (cells)
+- List nodes
 - Integers (16 bits)
 - Functions
 
@@ -25,7 +25,8 @@ There are a number of built-in functions:
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.
   - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) expr expr expr) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
   - (while _loop cond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
@@ -36,7 +37,9 @@ Note that it currently does not support closures.
 
 ## Implementation
 
-The compiler converts the LISP code into bytecode, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control.  The top stack element is cached in a register, which allows even binary operations to execute with only a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
+The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.l', which has a number of fundamental primitives that are written in LISP (for example, cons).
+
+The top stack element is cached in a register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
 Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
@@ -71,6 +74,8 @@ The processor uses a single, unified address space for all memory.  The memory m
 </table>
 
 4kwords (4096 20-bit memory addresses) are used to store the stack, which starts just below the hardware register area in memory.  It grows towards the heap.
+
+Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
 
 The following instructions are supported:
 
