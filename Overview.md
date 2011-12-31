@@ -1,5 +1,11 @@
 # Overview
 
+## Background
+
+A LISP machine is designed to directly execute LISP codes.  Rather than directly interpreting list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
+
+http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
+
 ## Language
 
 The language is a lexically scoped LISP dialect.  Three basic types are supported:
@@ -21,12 +27,12 @@ The compiler supports a simple LISP macro processor.  When a macro is invoked, t
 
 There are a number of built-in functions:
 
+  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
-  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
-  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.
   - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) expr expr expr) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
   - (while _loop cond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
@@ -43,7 +49,7 @@ The top stack element is cached in a register, which allows binary operations to
 
 Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
-The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like the following:
+The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this:
 
 <table>
  <tr><td>param_n
@@ -78,34 +84,45 @@ Each instruction is encoded using 5 bits.  These are packed into words, so 4 ins
 The following instructions are supported:
 
 <table>
-  <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Effect<th>Description
-  <tr><td>nop<td>No<td>0<td>1<td>( -- )<td>Do nothing.  Used to pad instruction words.
-  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param0 function -- param_n ... param0 basePointer returnAddress )<td> Transfer control to a function (save return information)
-  <tr><td>return<td>No<td>2<td>3<td>( retval -- retval )<td>Return execution to function that called the current one.
-  <tr><td>pop<td>No<td>3<td>2<td>( value -- )<td>Remove the top element from the stack
-  <tr><td>load<td>No<td>4<td>2<td>( ptr -- value )<td>Load a value from memory
-  <tr><td>store<td>No<td>5<td>4<td>( value ptr -- )<td>Store a value to memory
-  <tr><td>add<td>No<td>6<td>2<td>( augend addend -- sum )<td>Add top two values on stack and push result back on stack
-  <tr><td>sub<td>No<td>7<td>2<td>( subtrahend minuend -- difference )<td>As above, but subtract
-  <tr><td>rest<td>No<td>8<td>2<td>( ptr -- rest )<td>Given a list element, return the next pointer (rest of list) 
-  <tr><td>greater<td>No<td>9<td>2<td>( val2 val1 -- result)<td>Compare the top two stack values and set the top of stack to 1 if val1 is greater than val2 (otherwise set top of stack to zero)
-  <tr><td>greater or equal<td>No<td>10<td>2<td>( val2 val1 -- result)<td>As above, except set value to 1 if greater or equal.
-  <tr><td>equal<td>No<td>11<td>2<td>( val2 val1 -- result)<td>As above, except test equality
-  <tr><td>not equal<td>No<td>12<td>2<td>( val2 val1 -- result)<td>As above, except test inequality
-  <tr><td>dup<td>No<td>13<td>2<td>( val -- val val )<td>Push another copy of the value on the top of the stack onto the stack.
-  <tr><td>get tag<td>No<td>13<td>1<td>( val -- tag )<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
-  <tr><td>set tag<td>No<td>14<td>2<td>( newtag val -- val' )<td>Update the tag field of a value on the stack without modifying the data portion.
-  <tr><td>and<td>No<td>16<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical AND of two elements on stack
-  <tr><td>or<td>No<td>17<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical OR of two elements on stack
-  <tr><td>xor<td>No<td>18<td>2<td>( val1 val2 -- result )<td>As add, except bitwise logical  exclusive-OR of two elements on stack
-  <tr><td>lshift<td>No<td>19<td>2<td>( val1 val2 -- result )<td>As add, except logical shift left of two elements on stack
-  <tr><td>rshift<td>No<td>20<td>2<td>( val1 val2 -- result )<td>As add, except logical shift right (not sign extended) of two elements on stack
-  <tr><td>getbp<td>No<td>21<td>1<td>(  -- bpval )<td>Push current base pointer value onto stack
-  <tr><td>reserve<td>Yes<td>24<td>2<td>( -- ... )<td>Move the stack pointer down by <i>n</i> slots to make space for local variables.
-  <tr><td>push<td>Yes<td>25<td>2<td>( -- val )<td>Push integer immediate value onto top of stack. 
-  <tr><td>goto<td>Yes<td>26<td>1<td>( -- )<td>Unconditional branch to current instruction pointer + offset (sign extended)
-  <tr><td>branch if false<td>Yes<td>27<td>2<td>( testval -- )<td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
-  <tr><td>get local<td>Yes<td>29<td>3<td>( -- val )<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
-  <tr><td>set local<td>Yes<td>30<td>3<td>( val -- )<td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
-  <tr><td>cleanup<td>Yes<td>31<td>1<td> ( param param param retval -- retval)<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
+  <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Before<th>Stack After<th>Description
+  <tr><td colspan="7">Function Invocation</td>
+  <tr><td>call<td>No<td>1<td>2<td>param_n ... param0 function<td>param_n ... param0 basePointer returnAddress <td> Transfer control to a function (save return information)
+  <tr><td>return<td>No<td>2<td>3<td>retval<td>retval<td>Return execution to function that called the current one.
+  <tr><td>reserve<td>Yes<td>24<td>2<td><td>...<td>Move the stack pointer down by <i>n</i> slots to make space for local variables.
+  <tr><td>cleanup<td>Yes<td>31<td>1<td>param param param retval<td>retval<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
+
+  <tr><td colspan="7">Branch</td>
+  <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to current instruction pointer + offset (sign extended)
+  <tr><td>branch if false<td>Yes<td>27<td>2<td>testval<td><td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
+
+  <tr><td colspan="7">Memory Access</td>
+  <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
+  <tr><td>store<td>No<td>5<td>4<td>value ptr<td><td>Store a value to memory
+  <tr><td>rest<td>No<td>8<td>2<td>ptr<td>rest<td>Given a list element, return the next pointer (rest of list) 
+
+  <tr><td colspan="7">Stack</td>
+  <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack
+  <tr><td>dup<td>No<td>13<td>2<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
+  <tr><td>push<td>Yes<td>25<td>2<td><td>val<td>Push integer immediate value onto top of stack. 
+  <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
+  <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
+
+  <tr><td colspan="7">Arithmetic</td>
+  <tr><td>add<td>No<td>6<td>2<td>augend addend<td>sum<td>Add top two values on stack and push result back on stack
+  <tr><td>sub<td>No<td>7<td>2<td>subtrahend minuend<td>difference<td>As above, but subtract
+  <tr><td>and<td>No<td>16<td>2<td>val1 val2<td>result<td>As add, except bitwise logical AND of two elements on stack
+  <tr><td>or<td>No<td>17<td>2<td>val1 val2<td>result<td>As add, except bitwise logical OR of two elements on stack
+  <tr><td>xor<td>No<td>18<td>2<td>val1 val2<td>result<td>As add, except bitwise logical  exclusive-OR of two elements on stack
+  <tr><td>lshift<td>No<td>19<td>2<td>val1 val2<td>result<td>As add, except logical shift left of two elements on stack
+  <tr><td>rshift<td>No<td>20<td>2<td>val1 val2<td>result<td>As add, except logical shift right (not sign extended) of two elements on stack
+  <tr><td>greater<td>No<td>9<td>2<td>val2 val1<td>result<td>Compare the top two stack values and set the top of stack to 1 if val1 is greater than val2 (otherwise set top of stack to zero)
+  <tr><td>greater or equal<td>No<td>10<td>2<td>val2 val1<td>result<td>As above, except set value to 1 if greater or equal.
+  <tr><td>equal<td>No<td>11<td>2<td>val2 val1<td>result<td>As above, except test equality
+  <tr><td>not equal<td>No<td>12<td>2<td>val2 val1<td>result<td>As above, except test inequality
+
+  <tr><td colspan="7">Misc</td>
+  <tr><td>getbp<td>No<td>21<td>1<td><td>bpval<td>Push current base pointer value onto stack
+  <tr><td>get tag<td>No<td>13<td>1<td>val<td>tag<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
+  <tr><td>set tag<td>No<td>14<td>2<td>newtag val<td>val'<td>Update the tag field of a value on the stack without modifying the data portion.
+  <tr><td>nop<td>No<td>0<td>1<td><td><td>Do nothing.  Used to pad instruction words.
 </table>
