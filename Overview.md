@@ -2,9 +2,11 @@
 
 ## Background
 
-A LISP machine is designed to directly execute the LISP language.  Rather than directly interpreting list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
+A LISP machine is designed to directly execute the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
 
 http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
+
+The implementation of this core bears little resemblance to the original CONS machine, but has the same basic design philosophy.
 
 ## Language
 
@@ -79,6 +81,8 @@ The processor uses a single, unified address space for all memory.  The memory m
  <tr><td>Hardware control registers (GPIOs, etc)
 </table>
 
+The garbage collector and allocator are actually written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global address space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  It can check the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+ 
 Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
 
 The following instructions are supported:
