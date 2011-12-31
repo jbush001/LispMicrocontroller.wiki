@@ -89,29 +89,29 @@ The following instructions are supported:
 
 <table>
   <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Before<th>Stack After<th>Description
-  <tr><td colspan="7">Function Invocation</td>
+  <tr><th colspan="7">Function Invocation</td>
   <tr><td>call<td>No<td>1<td>2<td>param_n ... param0 function<td>param_n ... param0 basePointer returnAddress <td> Transfer control to a function (save return information)
   <tr><td>return<td>No<td>2<td>3<td>retval<td>retval<td>Return execution to function that called the current one.
   <tr><td>reserve<td>Yes<td>24<td>2<td><td>...<td>Move the stack pointer down by <i>n</i> slots to make space for local variables.
   <tr><td>cleanup<td>Yes<td>31<td>1<td>param param param retval<td>retval<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
 
-  <tr><td colspan="7">Branch</td>
+  <tr><th colspan="7">Branch</td>
   <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to current instruction pointer + offset (sign extended)
   <tr><td>branch if false<td>Yes<td>27<td>2<td>testval<td><td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
 
-  <tr><td colspan="7">Memory Access</td>
+  <tr><th colspan="7">Memory Access</td>
   <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
   <tr><td>store<td>No<td>5<td>4<td>value ptr<td><td>Store a value to memory
   <tr><td>rest<td>No<td>8<td>2<td>ptr<td>rest<td>Given a list element, return the next pointer (rest of list) 
 
-  <tr><td colspan="7">Stack</td>
+  <tr><th colspan="7">Stack</td>
   <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack
   <tr><td>dup<td>No<td>13<td>2<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
   <tr><td>push<td>Yes<td>25<td>2<td><td>val<td>Push integer immediate value onto top of stack. 
   <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
   <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
 
-  <tr><td colspan="7">Arithmetic</td>
+  <tr><th colspan="7">Arithmetic</td>
   <tr><td>add<td>No<td>6<td>2<td>augend addend<td>sum<td>Add top two values on stack and push result back on stack
   <tr><td>sub<td>No<td>7<td>2<td>subtrahend minuend<td>difference<td>As above, but subtract
   <tr><td>and<td>No<td>16<td>2<td>val1 val2<td>result<td>As add, except bitwise logical AND of two elements on stack
@@ -124,7 +124,7 @@ The following instructions are supported:
   <tr><td>equal<td>No<td>11<td>2<td>val2 val1<td>result<td>As above, except test equality
   <tr><td>not equal<td>No<td>12<td>2<td>val2 val1<td>result<td>As above, except test inequality
 
-  <tr><td colspan="7">Misc</td>
+  <tr><th colspan="7">Misc</td>
   <tr><td>getbp<td>No<td>21<td>2<td><td>bpval<td>Push current base pointer value onto stack
   <tr><td>get tag<td>No<td>13<td>1<td>val<td>tag<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
   <tr><td>set tag<td>No<td>14<td>2<td>newtag val<td>val'<td>Update the tag field of a value on the stack without modifying the data portion.
