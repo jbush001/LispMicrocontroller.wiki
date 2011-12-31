@@ -80,7 +80,7 @@ The following instructions are supported:
 <table>
   <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Effect<th>Description
   <tr><td>nop<td>No<td>0<td>1<td>( -- )<td>Do nothing.  Used to pad instruction words.
-  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param0 function -- param_n ... param_n ... param0 basePointer returnAddress )<td> Transfer control to a function (save return information)
+  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param0 function -- param_n ... param0 basePointer returnAddress )<td> Transfer control to a function (save return information)
   <tr><td>return<td>No<td>2<td>3<td>( retval -- retval )<td>Return execution to function that called the current one.
   <tr><td>pop<td>No<td>3<td>2<td>( value -- )<td>Remove the top element from the stack
   <tr><td>load<td>No<td>4<td>2<td>( ptr -- value )<td>Load a value from memory
