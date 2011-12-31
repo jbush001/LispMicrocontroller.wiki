@@ -121,7 +121,7 @@ The following instructions are supported:
   <tr><td>not equal<td>No<td>12<td>2<td>val2 val1<td>result<td>As above, except test inequality
 
   <tr><td colspan="7">Misc</td>
-  <tr><td>getbp<td>No<td>21<td>1<td><td>bpval<td>Push current base pointer value onto stack
+  <tr><td>getbp<td>No<td>21<td>2<td><td>bpval<td>Push current base pointer value onto stack
   <tr><td>get tag<td>No<td>13<td>1<td>val<td>tag<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
   <tr><td>set tag<td>No<td>14<td>2<td>newtag val<td>val'<td>Update the tag field of a value on the stack without modifying the data portion.
   <tr><td>nop<td>No<td>0<td>1<td><td><td>Do nothing.  Used to pad instruction words.
