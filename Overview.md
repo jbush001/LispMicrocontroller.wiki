@@ -2,7 +2,7 @@
 
 ## Language
 
-The language used is a lexically scoped LISP dialect.  Three basic types are supported:
+The language is a lexically scoped LISP dialect.  Three basic types are supported:
 
 - List nodes
 - Integers (16 bits)
@@ -66,14 +66,12 @@ Tail-call optimization is currently not-supported.  It's is relatively easy to d
 The processor uses a single, unified address space for all memory.  The memory map looks like the following:
 
 <table>
- <tr><td>0-code size<td>Instructions
- <tr><td>code size - end of globals <td>Global Variables
- <tr><td>end of globals-28kw<td>Heap Space
- <tr><td>28kw-~32kw<td>Stack
- <tr><td>128 bytes<td>Hardware control registers (GPIOs, etc)
+ <tr><td>Instructions
+ <tr><td>Global Variables
+ <tr><td>Heap
+ <tr><td>Stack
+ <tr><td>Hardware control registers (GPIOs, etc)
 </table>
-
-4kwords (4096 20-bit memory addresses) are used to store the stack, which starts just below the hardware register area in memory.  It grows towards the heap.
 
 Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
 
@@ -82,7 +80,7 @@ The following instructions are supported:
 <table>
   <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Effect<th>Description
   <tr><td>nop<td>No<td>0<td>1<td>( -- )<td>Do nothing.  Used to pad instruction words.
-  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param1 param0 function -- param_n ... param1 param0 retval )<td> Transfer control to a function (save return information)
+  <tr><td>call<td>No<td>1<td>2<td>( param_n ... param0 function -- param_n ... param_n ... param0 basePointer returnAddress )<td> Transfer control to a function (save return information)
   <tr><td>return<td>No<td>2<td>3<td>( retval -- retval )<td>Return execution to function that called the current one.
   <tr><td>pop<td>No<td>3<td>2<td>( value -- )<td>Remove the top element from the stack
   <tr><td>load<td>No<td>4<td>2<td>( ptr -- value )<td>Load a value from memory
