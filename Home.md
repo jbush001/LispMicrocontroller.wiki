@@ -1,5 +1,3 @@
-# Overview
-
 ## Background
 
 A LISP machine is designed to directly execute the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
