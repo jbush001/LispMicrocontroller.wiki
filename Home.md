@@ -14,9 +14,9 @@ The language is a lexically scoped LISP dialect.  Three basic types are supporte
 - Integers (16 bits)
 - Functions
 
-Strings are not natively supported, but the compiler will convert them automatically into lists of characters.  This isn't especially space efficient, but simplifies the allocator, since all allocated elements are the same size (a two element list).
+The only allocatable type is a list node, which has two entries (a first and rest pointer).  The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported, but the compiler will convert them automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
 
-The compiler supports a simple LISP macro processor.  When a macro is invoked, the LISP expression is evaluated and the result is inserted into the code.  It also supports the backquote(`) prefix, which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote prefix (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
 
     (defmacro if (a b c)
         `(cond 
@@ -25,29 +25,30 @@ The compiler supports a simple LISP macro processor.  When a macro is invoked, t
         )
     )
 
-There are a number of built-in functions:
+Here is a list of basic forms that are supported:
 
-  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
-  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
+  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
+  - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (lambda (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
   - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
   - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
   - (break [_expr_]) Break out of a loop, with an optional value 
-  - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
+  - Arithmetic expressions like +, -, rshift, lshift, and, or, xor (_operation_ _operand1_ operand2_)
 
-Note that it currently does not support closures.
+Note that the language does not support closures.
 
 ## Implementation
 
 The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.l', which has a number of fundamental primitives that are written in LISP (for example, cons).
 
-The top stack element is cached in a register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
+The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
-Internally, memory is addressed as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
+Internally, memory is structured as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
 The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this:
 
@@ -79,7 +80,7 @@ The processor uses a single, unified address space for all memory.  The memory m
  <tr><td>Hardware control registers (GPIOs, etc)
 </table>
 
-The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global address space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  It can check the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
  
 Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
 
