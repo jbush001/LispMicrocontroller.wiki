@@ -35,7 +35,7 @@ There are a number of built-in functions:
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
   - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
-  - (while _loop cond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
+  - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
   - (break [_expr_]) Break out of a loop, with an optional value 
   - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
 
