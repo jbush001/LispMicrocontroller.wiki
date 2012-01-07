@@ -1,6 +1,6 @@
 ## Background
 
-A LISP machine is designed to directly execute the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
+A LISP machine is designed to directly execute the LISP language.  Rather than interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
 
 http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
 
@@ -14,9 +14,9 @@ The language is a lexically scoped LISP dialect.  Three basic types are supporte
 - Integers (16 bits)
 - Functions
 
-Strings are not natively supported, but the compiler will convert them automatically into lists of characters.  This isn't totally space efficient, but simplifies the allocator, since all allocated elements are the same size (a two element list).
+Strings are not natively supported, but the compiler will convert them automatically into lists of characters.  This isn't especially space efficient, but simplifies the allocator, since all allocated elements are the same size (a two element list).
 
-The compiler supports a simple LISP macro processor.  When a macro is invoked, the LISP expression is evaluated and the result is inserted into the code.  It also supports the backquote(`) prefix, which will copy the contents of a list verbatim except for elements that are preceded by a comma.  For example, the if macro is implemented as follows:
+The compiler supports a simple LISP macro processor.  When a macro is invoked, the LISP expression is evaluated and the result is inserted into the code.  It also supports the backquote(`) prefix, which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
 
     (defmacro if (a b c)
         `(cond 
@@ -33,7 +33,7 @@ There are a number of built-in functions:
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
-  - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) expr expr expr) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
+  - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
   - (while _loop cond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
   - (break [_expr_]) Break out of a loop, with an optional value 
@@ -79,7 +79,7 @@ The processor uses a single, unified address space for all memory.  The memory m
  <tr><td>Hardware control registers (GPIOs, etc)
 </table>
 
-The garbage collector and allocator are actually written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global address space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  It can check the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global address space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  It can check the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
  
 Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
 
