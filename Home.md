@@ -100,7 +100,7 @@ The following instructions are supported:
 
   <tr><th colspan="7">Memory Access</td>
   <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
-  <tr><td>store<td>No<td>5<td>4<td>value ptr<td><td>Store a value to memory
+  <tr><td>store<td>No<td>5<td>3<td>value ptr<td>value<td>Store a value to memory
   <tr><td>rest<td>No<td>8<td>2<td>ptr<td>rest<td>Given a list element, return the next pointer (rest of list) 
 
   <tr><th colspan="7">Stack</td>
