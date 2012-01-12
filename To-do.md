@@ -1,5 +1,9 @@
 Ideas for stuff that could be implemented
 
+## Dead function stripping
+
+A lot of basic functions are implemented in runtime.l.  Since many may be unused, they should be stripped.  Currently, if a function is not referenced at all, it will be stripped, but if it is called by a dead function, it will still be emitted.  This is not uncommon.
+
 ## Run-time type checking
 
 Currently performing operations on invalid object types will have undefined behavior.  Should probably check pointers.
