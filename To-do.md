@@ -10,7 +10,40 @@ Checking is relatively easy to do in hardware routines (and can be done with no 
 
 ## Interrupts
 
-Interrupts could invoke a function routine.  Could use same activation frame format, but perhaps use top bit to indicate that return should take a different path.
+Interrupts could invoke a function routine directly.  Basically, in the DECODE state, logic would check the interrupt pending flag and switch to a new state that sets up the interrupt.  The same function activation frame could be used, probably setting the highest bit to indicate that return should have additional side effects to restore the old state.  
+
+There would need to be a way of indicating to the hardware which function should be invoked when an interrupt is taken.  There could be a special instruction to set an internal register, or it could jump to a fixed address.
+
+This may also require the ability for sensitive code to be able to disable interrupts.  Code in an interrupt handler could not make any calls that allocate memory.  
+
+Imagine a serial driver that stores characters in a list structure:
+
+    (assign free-buffer-queue '(0 0 0 0 0 0))    ; create some dummy nodes to use
+    (assign char-buffer-queue 0)
+
+    (function handle-interrupt ()
+        (let ((buf (car free-buffer-queue)))
+            (assign free-buffer-queue (cdr free-buffer-queue))
+            (setcdr buf char-buffer-queue)
+            (setcar buf (read-register $serial))
+            (assign char-buffer-queue buf)
+        )
+    )
+
+    (function poll-char ()
+        (if (= char-buffer-queue 0)
+            0  ; nothing ready
+
+           ; grab a character
+            (let ((node 0))
+                ($disable-interrupts)
+                (assign node (last-element char-buffer-queue))
+                (assign char-buffer-queue (cdr node))
+                ($enable-interrupts)
+                node
+            )
+        )
+    )
 
 ## Tail Recursion Optimization
 
