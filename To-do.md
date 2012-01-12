@@ -1,3 +1,5 @@
+Ideas for stuff that could be implemented
+
 ## Run-time type checking
 
 Currently performing operations on invalid object types will have undefined behavior.  Should probably check pointers.
@@ -81,3 +83,7 @@ The current one-pass compiler architecture is a bit tricky, because all of the c
 Another complication of closures is that space needs to be dynamically allocated and freed when the function object is no longer referenced.  Currently, we cheat and just pass a pointer to the address of a function.  We would need a dynamic instance in the heap that also has a list of closures that is somehow referenced in a fashion that can be tracked by the garbage collector.  This would also potentially make function calls more complex, because another memory reference may be required for the intermediate object.
 
 * _Global variables could have been implemented as an outer scope, but, since they are referenced explicitly in a number of places, it seemed more straightforward to treat them as a separate variable._
+
+## Threads
+
+Since this is a stack machine, switching contexts is relatively easy: the stack pointer and instruction pointers needs to be changed.  The top of stack register also needs to be saved.
