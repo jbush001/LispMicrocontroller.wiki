@@ -11,6 +11,7 @@ Currently performing operations on invalid object types will have undefined beha
  * first and rest should check that pointer is list node
  * Should verify that function pointer is valid before jumping to it
  * Should also probably check pointer arithmetic (but need to be careful to avoid breaking runtime routines that do pointer arithmetic with store/load)
+ * Check the number of arguments to a function (hard because this is currently implicit)
 
 Checking is relatively easy to do in hardware routines (and can be done with no performance penalty), but need to figure out what to do when a check fails.  At very least, may want to flag an error and stop running.  Some LISP implementations use a conditions/restarts, which would be more complicated.
 
@@ -91,3 +92,8 @@ Another complication of closures is that space needs to be dynamically allocated
 ## Threads
 
 Since this is a stack machine, switching contexts is relatively easy: the stack pointer and instruction pointers needs to be changed.  The top of stack register also needs to be saved.
+
+## Macro processor improvements
+
+* Ability to call functions (since we now have the function construct, just build those into a list that the macro processor can use)
+* loops
