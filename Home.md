@@ -50,7 +50,7 @@ The top stack element is cached in an internal register, which allows binary ope
 
 Internally, memory is structured as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
-The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this:
+The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this (stack grows down, top of stack is bottom entry):
 
 <table>
  <tr><td>param_n
@@ -70,14 +70,14 @@ The getlocal/setlocal functions use a signed offset from the base pointer regist
 
 Tail-call optimization is currently not-supported.  It's is relatively easy to detect tail calls given the internal representation that the compiler uses, but with the caller-cleans-stack implementation precludes the callee properly replacing the old frame.
 
-The processor uses a single, unified address space for all memory.  The memory map looks like the following:
+The processor uses a single, unified address space for all memory.  The memory map looks like the following (lowest address on bottom):
 
 <table>
- <tr><td>Instructions
- <tr><td>Global Variables
- <tr><td>Heap
- <tr><td>Stack
  <tr><td>Hardware control registers (GPIOs, etc)
+ <tr><td>Stack
+ <tr><td>Heap
+ <tr><td>Global Variables
+ <tr><td>Instructions
 </table>
 
 The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
