@@ -14,7 +14,7 @@ The language is a lexically scoped LISP dialect.  Three basic types are supporte
 - Integers (16 bits)
 - Functions
 
-The only allocatable type is a list node, which has two entries (a first and rest pointer).  The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported, but the compiler will convert them automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
+The only allocatable type is a list node, which has two entries (a first and rest pointer).  The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
 
 The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote prefix (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
 
@@ -30,14 +30,14 @@ Here is a list of basic forms that are supported:
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
-  - (assign _atom_ _expr_) Assign a value to a variable.  If the variable is not in a local scope, it is assumed to be global.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of arguments, and the third is an expression to evaluate.
+  - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (created either as a function argument or by using the 'let' construct), it is assumed to be global.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.
   - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (lambda (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
-  - (cond (_test1_ _predicate1_) (_test2_ _predicate2_)...) Conditional. For each pair in the list, the first expression is evaluated.  If it is true, the second expression is evaluated and the remaining elements are skipped.
-  - (let ((_var1_ _initial value1_) (_var2_ _initial value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
-  - (begin _expr_ _expr_...) Create a block of expressions.  The value of this expression will be the value of the last expression in the block
-  - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.
-  - (break [_expr_]) Break out of a loop, with an optional value 
+  - (if _test_expr_ _eval_if_true_ [_eval_if_false_]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
+  - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
+  - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
+  - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
+  - (break [_expr_]) Break out of the current loop, with an optional value 
   - Arithmetic expressions like +, -, rshift, lshift, and, or, xor (_operation_ _operand1_ operand2_)
 
 Note that the language does not support closures.
