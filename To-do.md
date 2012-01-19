@@ -1,8 +1,16 @@
 Ideas for stuff that could be implemented
 
+## (list) call
+
+Usually a macro, but we cannot do it that way because macros do not currently support variable arguments.  Could either try to extend macro system or simply add this as a built-in type in the compiler.
+
 ## Dead function stripping
 
 A lot of basic functions are implemented in runtime.l.  Since many may be unused, they should be stripped.  Currently, if a function is not referenced at all, it will be stripped, but if it is called by a dead function, it will still be emitted.  This is not uncommon.
+
+## More compact code
+
+Add another intermediate code representation to compiler so multiple passes can be done to determine the length of instructions (which are all variable).
 
 ## Run-time type checking
 
