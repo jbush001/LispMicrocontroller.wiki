@@ -89,13 +89,25 @@ Finally, it probably makes sense to explicitly detect tail recursion rather than
 
 ## Closures
 
-It is relatively easy to detect when an upvalue should be used.  The environment is a stack of lambda contexts, each of which is a stack of scopes.  In the current implementation, when we walk to the outermost scope, we then search global variables*.  With a closure implementation, we would simply walk to the next lambda out.  The found symbol would need to have a flag set to indicate it is an upvalue.
+Currently, 'function' is a fundamental tagged type.  However, the data portion of a function is simply a pointer to the code block.  When the function is invoked, the processor jumps directly to that address.
 
-The current one-pass compiler architecture is a bit tricky, because all of the code that accesses the variable may already be assuming it is a normal stack variable.  A upvalue would need to be allocated separately and thus has different access semantics.  Implementing upvalues would probably require another pass, where intermediate code that only has the symbol encoded is generated, and then we build the actual machine codes after we know how variables are treated.
+In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, keeping the environment alive after a function returns requires extra work. The function that contains a lambda must allocate space for the environment and copy the appropriate variables into it. The garbage collector  Since the only allocation size currently supported is two words, the closure structure would presumably look something like this:
 
-Another complication of closures is that environment needs to be dynamically allocated and freed when the closure is no longer referenced.  Currently, we cheat and just pass a pointer to the address of a function.  We would need a dynamic instance in the heap that also has a list of upvalues that is somehow referenced in a fashion that can be tracked by the garbage collector.  This would also potentially make function calls more complex, because another memory reference may be required for the intermediate object.
+   +-------------+
+   |  code ptr   |
+   +-------------+
+   | environment |
+   +-------------+
 
-* _Global variables could have been implemented as an outer scope, but, since they are referenced explicitly in a number of places, it seemed more straightforward to treat them as a separate variable._
+And the environment would need to be a linked list of variables.
+
+Consider the following block of code:
+
+    (function gen-greater (x) (lambda (y) (> y x)))
+
+This is going to implicitly generate two functions: the inner anonymous lambda and the named function gen-greater.  While we are generating the inner lambda, we need to detect that something is an upvalue.  The environment is a stack of lambda contexts, each of which is a stack of scopes.  In the current implementation, when we walk to the outermost scope, we then search global variables.  With a closure implementation, we would walk to the next lambda out.  We would presumably allocate a new symbol in the outermost scope, but we would mark it specially to indicate that it is a part of the closure environment and put a reference to the original variable.
+
+When we are creating the code for gen-greater, we must allocate a new environment, then copy the value of x into the environment for the new function.
 
 ## Threads
 
