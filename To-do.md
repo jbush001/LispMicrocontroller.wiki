@@ -93,11 +93,11 @@ Currently, 'function' is a fundamental tagged type.  However, the data portion o
 
 In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, keeping the environment alive after a function returns requires extra work. The function that contains a lambda must allocate space for the environment and copy the appropriate variables into it. The garbage collector  Since the only allocation size currently supported is two words, the closure structure would presumably look something like this:
 
-   +-------------+
-   |  code ptr   |
-   +-------------+
-   | environment |
-   +-------------+
+    +-------------+
+    |  code ptr   |
+    +-------------+
+    | environment |
+    +-------------+
 
 And the environment would need to be a linked list of variables.
 
