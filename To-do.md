@@ -74,6 +74,7 @@ When we are creating the code for gen-greater, we must allocate a new environmen
 
 4. When a lambda is created, allocate a new cons cell for the closure and fill in the first pointer with the address of the code for the function.  Now allocate a separate cell to hold the value of each variable in the list.  Finally, create a list of cons cells where the first pointer in each one points to the allocated cell.  Stick this list in the second part of the cons ptr.  The closure structure looks like this:
 
+<pre>
     +------------+
     | Code Addr  |
     +------------+         +------------+         +------------+
@@ -91,9 +92,11 @@ When we are creating the code for gen-greater, we must allocate a new environmen
                                  |
                                  V
                                 Null
+</pre>
 
-5. When a call is made to a closure, we need to first compute the formal parameters, then push the list of upvalue addresses. The stack will look like:
+5. When a call is made to a closure, we need to first compute the formal parameters, then push the list of upvalue addresses. The code will walk the list and push the car of each one.  The stack will look like:
 
+<pre>
     +-------------+
     |   Param n   |
     +-------------+
@@ -107,11 +110,14 @@ When we are creating the code for gen-greater, we must allocate a new environmen
     +-------------+
     |  Func Addr  |
     +-------------+
+</pre>
 
 6. When an upvalue is referenced, the code will need to first grab the local address, then use a store or load to dereference it like when a global variable is accessed:
 
+<pre>
     getlocal 1
     load
+</pre>
 
 or
 
