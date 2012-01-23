@@ -54,15 +54,7 @@ Finally, it probably makes sense to explicitly detect tail recursion rather than
 
 Currently, 'function' is a fundamental tagged type.  However, the data portion of a function is simply a pointer to the code block.  When the function is invoked, the processor jumps directly to that address.
 
-In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, keeping the environment alive after a function returns requires extra work. The function that contains a lambda must allocate space for the environment and copy the appropriate variables into it. The garbage collector  Since the only allocation size currently supported is two words, the closure structure would presumably look something like this:
-
-    +-------------+
-    |  code ptr   |
-    +-------------+
-    | environment |
-    +-------------+
-
-And the environment would need to be a linked list of variables.
+In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, the environment will be invalid after a function returns.  We don't want to give up the convenience and performance of the stack based architecture, so we must dynamically allocate space for closure variables when they are needed and copy into them.
 
 Consider the following block of code:
 
@@ -72,7 +64,59 @@ This is going to implicitly generate two functions: the inner anonymous lambda a
 
 When we are creating the code for gen-greater, we must allocate a new environment, then copy the value of x into the environment for the new function.
 
-If a restriction was added that an inner lambda could not write to upvalues, the implementation could be simplified quite a bit.  upvalues could be treated as hidden parameters.  Call that invokes a function would walk the environment list and push all of the values, one-by-one onto the stack before the normal parameters are evaluated.
+### Proposal
+
+1. When an upvalue is referenced in a lambda, we will create a new symbol of type 'upvalue'.  This will have a reference to the enclosing variable.  We must record a list of all upvalues in the current function.
+
+2. References to the upvalues will be passed as hidden parameters, which will be stored after the regular parameters.  Assign indices after parameters.
+
+3. A new fundamental type 'closure' will be created.  The first element will be a pointer to the code, and the second element will be a pointer to a cons list.
+
+4. When a lambda is created, allocate a new cons cell for the closure and fill in the first pointer with the address of the code for the function.  Now allocate a separate cell to hold the value of each variable in the list.  Finally, create a list of cons cells where the first pointer in each one points to the allocated cell.  Stick this list in the second part of the cons ptr.  The closure structure looks like this:
+
+    +------------+
+    | Code Addr  |
+    +------------+         +------------+         +------------+
+    |   Env      |  ---->  |   Ptr      |  -----> |   Value    |
+    +------------+         +------------+         +------------+
+                           |    Next    |         |   Unused   |
+                           +------------+         +------------+
+                                 |
+                                 V
+                           +------------+         +------------+
+                           |    Ptr     |  -----> |   Value    |
+                           +------------+         +------------+
+                           |    Next    |         |   Unused   |
+                           +------------+         +------------+
+                                 |
+                                 V
+                                Null
+
+5. When a call is made to a closure, we need to first compute the formal parameters, then push the list of upvalue addresses. The stack will look like:
+
+    +-------------+
+    |   Param n   |
+    +-------------+
+          ...
+    +-------------+
+    |   Param 1   |
+    +-------------+
+    | upval2 addr |
+    +-------------+
+    | upval1 addr |
+    +-------------+
+    |  Func Addr  |
+    +-------------+
+
+6. When an upvalue is referenced, the code will need to first grab the local address, then use a store or load to dereference it like when a global variable is accessed:
+
+    getlocal 1
+    load
+
+or
+
+    getlocal 1
+    store 
 
 ## Threads
 
