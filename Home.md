@@ -48,7 +48,7 @@ The compiler converts the LISP code into machine code, which is then executed by
 
 The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
-Internally, the processor uses a harvard architecture, with a program ROM consisting of 20-bit words, and data RAM which is also an array of 20-bit words.  For data memory accesses, operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
+Internally, the processor uses a harvard architecture. Program ROM is 21 bits wide, where the top 5 bits are the opcode and the low 16 bits are the operand.  Data RAM is 19 bits wide, where the top 3 bits are a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 19 bits and retains the tag.
 
 The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this (stack grows down, top of stack is bottom entry):
 
@@ -80,8 +80,6 @@ The data memory map looks like the following (lowest address on bottom):
 </table>
 
 The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
-
-The top 5 bits of an instruction encode the opcode, and the remaining 15 bits encode a parameter, if one is needed. 
 
 The following instructions are supported:
 
