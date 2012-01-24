@@ -48,7 +48,7 @@ The compiler converts the LISP code into machine code, which is then executed by
 
 The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
-Internally, memory is structured as an array of 20-bit words.  Operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
+Internally, the processor uses a harvard architecture, with a program ROM consisting of 20-bit words, and data RAM which is also an array of 20-bit words.  For data memory accesses, operands such as pointers and integers use the low 16 bits of a word.  The upper 4 bits are reserved as a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 20-bits and retains the tag.
 
 The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this (stack grows down, top of stack is bottom entry):
 
@@ -70,43 +70,42 @@ The getlocal/setlocal functions use a signed offset from the base pointer regist
 
 Tail-call optimization is currently not-supported.  It's is relatively easy to detect tail calls given the internal representation that the compiler uses, but with the caller-cleans-stack implementation precludes the callee properly replacing the old frame.
 
-The processor uses a single, unified address space for all memory.  The memory map looks like the following (lowest address on bottom):
+The data memory map looks like the following (lowest address on bottom):
 
 <table>
  <tr><td>Hardware control registers (GPIOs, etc)
  <tr><td>Stack
  <tr><td>Heap
  <tr><td>Global Variables
- <tr><td>Instructions
 </table>
 
 The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
- 
-Each instruction is encoded using 5 bits.  These are packed into words, so 4 instructions can fit in a machine word.  If an instruction has a parameter, the remainder of the word that it is in are used as the parameter bits.  These are packed based on parameter size, padding with nops where needed.
+
+The top 5 bits of an instruction encode the opcode, and the remaining 15 bits encode a parameter, if one is needed. 
 
 The following instructions are supported:
 
 <table>
   <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Before<th>Stack After<th>Description
   <tr><th colspan="7">Function Invocation</td>
-  <tr><td>call<td>No<td>1<td>2<td>param_n ... param0 function<td>param_n ... param0 basePointer returnAddress <td> Transfer control to a function (save return information)
+  <tr><td>call<td>No<td>1<td>1<td>param_n ... param0 function<td>param_n ... param0 basePointer returnAddress <td> Transfer control to a function (save return information)
   <tr><td>return<td>No<td>2<td>3<td>retval<td>retval<td>Return execution to function that called the current one.
-  <tr><td>reserve<td>Yes<td>24<td>2<td><td>...<td>Move the stack pointer down by <i>n</i> slots to make space for local variables.
+  <tr><td>reserve<td>Yes<td>24<td>1<td><td>...<td>Move the stack pointer down by <i>n</i> slots to make space for local variables.
   <tr><td>cleanup<td>Yes<td>31<td>1<td>param param param retval<td>retval<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
 
   <tr><th colspan="7">Branch</td>
   <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to current instruction pointer + offset (sign extended)
-  <tr><td>branch if false<td>Yes<td>27<td>2<td>testval<td><td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
+  <tr><td>branch if false<td>Yes<td>27<td>3<td>testval<td><td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
 
   <tr><th colspan="7">Memory Access</td>
   <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
-  <tr><td>store<td>No<td>5<td>3<td>value ptr<td>value<td>Store a value to memory
+  <tr><td>store<td>No<td>5<td>2<td>value ptr<td>value<td>Store a value to memory
   <tr><td>rest<td>No<td>8<td>2<td>ptr<td>rest<td>Given a list element, return the next pointer (rest of list) 
 
   <tr><th colspan="7">Stack</td>
   <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack
-  <tr><td>dup<td>No<td>13<td>2<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
-  <tr><td>push<td>Yes<td>25<td>2<td><td>val<td>Push integer immediate value onto top of stack. 
+  <tr><td>dup<td>No<td>13<td>1<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
+  <tr><td>push<td>Yes<td>25<td>1<td><td>val<td>Push integer immediate value onto top of stack. 
   <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
   <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
 
@@ -124,7 +123,7 @@ The following instructions are supported:
   <tr><td>not equal<td>No<td>12<td>2<td>val2 val1<td>result<td>As above, except test inequality
 
   <tr><th colspan="7">Misc</td>
-  <tr><td>getbp<td>No<td>21<td>2<td><td>bpval<td>Push current base pointer value onto stack
+  <tr><td>getbp<td>No<td>21<td>1<td><td>bpval<td>Push current base pointer value onto stack
   <tr><td>get tag<td>No<td>13<td>1<td>val<td>tag<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
   <tr><td>set tag<td>No<td>14<td>2<td>newtag val<td>val'<td>Update the tag field of a value on the stack without modifying the data portion.
   <tr><td>nop<td>No<td>0<td>1<td><td><td>Do nothing.  Used to pad instruction words.
