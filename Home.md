@@ -14,9 +14,11 @@ The language is a lexically scoped LISP dialect.  Three basic types are supporte
 - Integers (16 bits)
 - Functions
 
-The only allocatable type is a list node, which has two entries (a first and rest pointer).  The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
+The only allocatable type is a list node, which has two entries (a datum and next pointer). Actually, it can be a pair of any two types, but it is used as a list most commonly. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
 
-The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote prefix (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
+The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are obviously used to enclose lists.  Integer literals (in decimal base) start with a number.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
+
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
 
     (defmacro if (a b c)
         `(cond 
@@ -31,7 +33,7 @@ Here is a list of basic forms that are supported:
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (created either as a function argument or by using the 'let' construct), it is assumed to be global.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.
+  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that closures are not supported.
   - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (lambda (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
   - (if _test_expr_ _eval_if_true_ [_eval_if_false_]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
   - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
@@ -40,15 +42,33 @@ Here is a list of basic forms that are supported:
   - (break [_expr_]) Break out of the current loop, with an optional value 
   - Arithmetic expressions like +, -, rshift, lshift, and, or, xor (_operation_ _operand1_ operand2_)
 
-Note that the language does not support closures.
-
 ## Implementation
 
 The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.l', which has a number of fundamental primitives that are written in LISP (for example, cons).
 
 The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
-Internally, the processor uses a harvard architecture. Program ROM is 21 bits wide, where the top 5 bits are the opcode and the low 16 bits are the operand.  Data RAM is 19 bits wide, where the top 3 bits are a tag which is used for garbage collection and also to denote the type of an element.  The top-of-stack register is also 19 bits and retains the tag.
+Internally, the processor uses a harvard architecture. Program ROM is 21 bits wide, where the top 5 bits are the opcode and the low 16 bits are the operand.  
+
+<pre>
+    +--------+------------------------+
+    | Opcode |        Operand         |
+    +--------+------------------------+
+</pre>
+
+Data RAM is 19 bits wide, where the top bit is a flag used during garbage collection, the next 2 bits denote the type of an element, and the bottom 16 bits hold the value.  The top-of-stack register is also 19 bits and retains the tag.
+
+<pre>
+    +--+----+------------------------+
+    |GC|Type|        Value           |
+    +--+----+------------------------+
+</pre>
+
+Type may be one of:
+
+- 00 Integer
+- 01 Pointer to list node
+- 10 Function address
 
 The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this (stack grows down, top of stack is bottom entry):
 
@@ -67,8 +87,6 @@ The stack grows downwards. When a function call is made, the caller pushes the p
 When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It then pushes the return address.  A called function may then use the 'reserve' instruction to allocate space for local variables.
 
 The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
-
-Tail-call optimization is currently not-supported.  It's is relatively easy to detect tail calls given the internal representation that the compiler uses, but with the caller-cleans-stack implementation precludes the callee properly replacing the old frame.
 
 The data memory map looks like the following (lowest address on bottom):
 
