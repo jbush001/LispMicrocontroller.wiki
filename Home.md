@@ -119,9 +119,9 @@ The following instructions are supported:
   <tr><td>rest<td>No<td>8<td>2<td>ptr<td>rest<td>Given a list element, return the next pointer (rest of list) 
 
   <tr><th colspan="7">Stack</td>
+  <tr><td>push<td>Yes<td>25<td>1<td><td>val<td>Push integer immediate value onto top of stack. 
   <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack
   <tr><td>dup<td>No<td>13<td>1<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
-  <tr><td>push<td>Yes<td>25<td>1<td><td>val<td>Push integer immediate value onto top of stack. 
   <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
   <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
 
@@ -139,8 +139,8 @@ The following instructions are supported:
   <tr><td>not equal<td>No<td>12<td>2<td>val2 val1<td>result<td>As above, except test inequality
 
   <tr><th colspan="7">Misc</td>
-  <tr><td>getbp<td>No<td>21<td>1<td><td>bpval<td>Push current base pointer value onto stack
+  <tr><td>get bp<td>No<td>21<td>1<td><td>bpval<td>Push current base pointer value onto stack
   <tr><td>get tag<td>No<td>13<td>1<td>val<td>tag<td>Copy the tag bits from the value on the top of the stack into the data portion of the entry
   <tr><td>set tag<td>No<td>14<td>2<td>newtag val<td>val'<td>Update the tag field of a value on the stack without modifying the data portion.
-  <tr><td>nop<td>No<td>0<td>1<td><td><td>Do nothing.  Used to pad instruction words.
+  <tr><td>nop<td>No<td>0<td>1<td><td><td>Do nothing. 
 </table>
