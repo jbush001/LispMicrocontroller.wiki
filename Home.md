@@ -110,8 +110,8 @@ The following instructions are supported:
   <tr><td>cleanup<td>Yes<td>31<td>1<td>param param param retval<td>retval<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
 
   <tr><th colspan="7">Branch</td>
-  <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to current instruction pointer + offset (sign extended)
-  <tr><td>branch if false<td>Yes<td>27<td>3<td>testval<td><td>Pop the top value off stack and branch to instruction_pointer + offset if the value is zero
+  <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to _operand_
+  <tr><td>branch if false<td>Yes<td>27<td>3<td>testval<td><td>Pop the top value off stack and branch to _operand_ if the value is zero
 
   <tr><th colspan="7">Memory Access</td>
   <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
