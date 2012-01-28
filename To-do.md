@@ -8,10 +8,6 @@ Usually a macro, but we cannot do it that way because macros do not currently su
 
 A lot of basic functions are implemented in runtime.l.  Since many may be unused, they should be stripped.  Currently, if a function is not referenced at all, it will be stripped, but if it is called by a dead function, it will still be emitted.  This is not uncommon.
 
-## More compact code
-
-Add another intermediate code representation to compiler so multiple passes can be done to determine the length of instructions (which are all variable).
-
 ## Run-time type checking
 
 Currently performing operations on invalid object types will have undefined behavior.  Should probably check pointers.
@@ -22,6 +18,59 @@ Currently performing operations on invalid object types will have undefined beha
  * Check the number of arguments to a function (hard because this is currently implicit)
 
 Checking is relatively easy to do in hardware routines (and can be done with no performance penalty), but need to figure out what to do when a check fails.  At very least, may want to flag an error and stop running.  Some LISP implementations use a conditions/restarts, which would be more complicated.
+
+
+## Closures
+
+Currently, 'function' is a fundamental tagged type.  However, the data portion of a function is simply a pointer to the code block.  When the function is invoked, the processor jumps directly to that address.
+
+In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, the environment will be invalid after a function returns.  We don't want to give up the convenience and performance of the stack based architecture, so we must dynamically allocate space for closure variables when they are needed and copy into them.
+
+### Proposal
+
+The following code will be used as an example:
+
+    (function gen-greater (x) (lambda (y) (> y x)))
+
+This is going to implicitly generate two functions: the inner anonymous lambda and the named function gen-greater. 
+
+This requires another code pass, because we need to mark outer funarg appropriately, and we won't know that when we first see it.
+
+1. Whenever we see a variable access inside a lambda for a variable that is declared externally, we need to create a new symbol and record some state:
+<ul>
+  <li>Mark the outer symbol as a closure variable.  if the outer symbol is a parameter, we need to allocate a new local variable.  In this case, the parameter <i>x</i> to gen-greater will have a new local version.
+  <li>Mark the inner symbol as a closure variable and put a reference to the outer symbol in it.  Note that this one will have stack slots reserved in the activation frame, just like any other local variable
+</ul>
+Note that both the inner and outer symbols will have .  So we have two copies of the symbol _x_.  One is the parameter to gen-greater
+
+2. After we have the first pass of the function complete, insert some code at the beginning of the outer function that heap allocates the variable values and copies them into the local variable slots.  If this is a parameter, additionally copy the parameter value into the cell.  Note that these have normal stack slots reserved for them.  The type of these elements will be 'cell'.
+<pre>
+    (setlocal -1 (cons 0 0))
+</pre>
+3. Whenever we see a closure variable being dereferenced, we generate special code for it.  Here is how we load:
+<pre>
+    getlocal <index>
+    load
+</pre>
+And store
+<pre>
+    getlocal <index>
+    store
+</pre>
+
+4. When we create a new lambda _and_ it has closure variables, we will set up the environment.  First, we allocate a cell that will have two pointers: a code address and a pointer to the environment list.  We mark this with the tag 'closure'
+
+5. Walk through all of the inner closure variables for the lambda and create code that copies the address of the code block into a list node (note that we will do this in a specific order that will be used later).
+
+6. When we invoke a function with the 'call' instruction, check the tag.  If it is a bare function, we can branch directly to the address.  If it is a closure, we do a few extra steps:
+<ul>
+   <li>Do a load from the first part of the cell to determine the actual function address
+   <li>Load the pointer from the second part of the cell and push a hidden parameter on the stack (environment)
+</ul>
+
+7. In the prolog of a new [inner] function, we need to set up the local variables.  Note that these will already have stack slots reserved, so we simply need to walk the linked list and copy the pointers into the appropriate stack slot.
+
+8. When running the mark phase of garbage collection, we specifically detect a closure type and then walk the environment list of a cell marked as such.  Since this looks like a normal list, the existing recursive mark code will do the rest.
 
 ## Tail Recursion Optimization
 
@@ -49,80 +98,6 @@ Note that we must compute all of the new values of the arguments and store them 
 When we compute the value of the second parameter to the tailcall, we'd be tempted to simply store it in the parameter slot.  However, we can't because 'b' will be dereferenced when computing the first function value.
 
 Finally, it probably makes sense to explicitly detect tail recursion rather than optimizing all tail calls, because otherwise we need to deal with complexities of rearranging the frame (because there may be different numbers of parameters).  The compiler will see that a function is calling itself and insert code to copy the elements on the top of the stack back into the parameters in the current frame.  It will reset the stack pointer and then jump to the beginning of the function.
-
-## Closures
-
-Currently, 'function' is a fundamental tagged type.  However, the data portion of a function is simply a pointer to the code block.  When the function is invoked, the processor jumps directly to that address.
-
-In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, the environment will be invalid after a function returns.  We don't want to give up the convenience and performance of the stack based architecture, so we must dynamically allocate space for closure variables when they are needed and copy into them.
-
-Consider the following block of code:
-
-    (function gen-greater (x) (lambda (y) (> y x)))
-
-This is going to implicitly generate two functions: the inner anonymous lambda and the named function gen-greater.  While we are generating the inner lambda, we need to detect that something is an upvalue.  The environment is a stack of lambda contexts, each of which is a stack of scopes.  In the current implementation, when we walk to the outermost scope, we then search global variables.  With a closure implementation, we would walk to the next lambda out.  We would presumably allocate a new symbol in the outermost scope, but we would mark it specially to indicate that it is a part of the closure environment and put a reference to the original variable.
-
-When we are creating the code for gen-greater, we must allocate a new environment, then copy the value of x into the environment for the new function.
-
-### Proposal
-
-1. When an upvalue is referenced in a lambda, we will create a new symbol of type 'upvalue'.  This will have a reference to the enclosing variable.  We must record a list of all upvalues in the current function.
-
-2. References to the upvalues will be passed as hidden parameters, which will be stored after the regular parameters.  Assign indices after parameters.
-
-3. A new fundamental type 'closure' will be created.  The first element will be a pointer to the code, and the second element will be a pointer to a cons list.
-
-4. When a lambda is created, allocate a new cons cell for the closure and fill in the first pointer with the address of the code for the function.  Now allocate a separate cell to hold the value of each variable in the list.  Finally, create a list of cons cells where the first pointer in each one points to the allocated cell.  Stick this list in the second part of the cons ptr.  The closure structure looks like this:
-
-<pre>
-    +------------+
-    | Code Addr  |
-    +------------+         +------------+         +------------+
-    |   Env      |  ---->  |   Ptr      |  -----> |   Value    |
-    +------------+         +------------+         +------------+
-                           |    Next    |         |   Unused   |
-                           +------------+         +------------+
-                                 |
-                                 V
-                           +------------+         +------------+
-                           |    Ptr     |  -----> |   Value    |
-                           +------------+         +------------+
-                           |    Next    |         |   Unused   |
-                           +------------+         +------------+
-                                 |
-                                 V
-                                Null
-</pre>
-
-5. When a call is made to a closure, we need to first compute the formal parameters, then push the list of upvalue addresses. The code will walk the list and push the car of each one.  The stack will look like:
-
-<pre>
-    +-------------+
-    |   Param n   |
-    +-------------+
-          ...
-    +-------------+
-    |   Param 1   |
-    +-------------+
-    | upval2 addr |
-    +-------------+
-    | upval1 addr |
-    +-------------+
-    |  Func Addr  |
-    +-------------+
-</pre>
-
-6. When an upvalue is referenced, the code will need to first grab the local address, then use a store or load to dereference it like when a global variable is accessed:
-
-<pre>
-    getlocal 1
-    load
-</pre>
-
-or
-
-    getlocal 1
-    store 
 
 ## Threads
 
