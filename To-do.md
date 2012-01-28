@@ -49,12 +49,12 @@ Note that both the inner and outer symbols will have .  So we have two copies of
 </pre>
 3. Whenever we see a closure variable being dereferenced, we generate special code for it.  Here is how we load:
 <pre>
-    getlocal <index>
+    getlocal &lt;index&gt;
     load
 </pre>
 And store
 <pre>
-    getlocal <index>
+    getlocal &lt;index&gt;
     store
 </pre>
 
