@@ -33,8 +33,8 @@ Here is a list of basic forms that are supported:
   - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
   - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (created either as a function argument or by using the 'let' construct), it is assumed to be global.
-  - (lambda (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that closures are not supported.
-  - (function _name_ (_arg1 _arg2_...) _expr_) Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (lambda (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
+  - (function (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope.
+  - (function _name_ (_arg1 _arg2_...) _expr_) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (function (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
   - (if _test_expr_ _eval_if_true_ [_eval_if_false_]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
   - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
   - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
