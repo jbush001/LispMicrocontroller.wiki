@@ -1,5 +1,9 @@
 Ideas for stuff that could be implemented
 
+## Array support
+
+- Switch to a Cheney style allocator/gc to allow variable sized allocations.
+
 ## (list) call
 
 Usually a macro, but we cannot do it that way because macros do not currently support variable arguments.  Could either try to extend macro system or simply add this as a built-in type in the compiler.
