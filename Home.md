@@ -42,6 +42,19 @@ Here is a list of basic forms that are supported:
   - (break [_expr_]) Break out of the current loop, with an optional value 
   - Arithmetic expressions like +, -, rshift, lshift, and, or, xor (_operation_ _operand1_ operand2_)
 
+Other operators:
+  - (bitwise-and x y)
+  - (bitwise-or x y)
+  - (bitwise-xor x y)
+  - (+ x y)  
+  - (- x y)
+  - (* x y)
+  - (/ x y)
+  - (mod x y)
+  - (and x y)  Boolean, short circuit and
+  - (or x y)  Boolean, short circuit or
+  - (not x)  Boolean not
+
 ## Implementation
 
 The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.l', which has a number of fundamental primitives that are written in LISP (for example, cons).
