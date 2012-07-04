@@ -18,12 +18,15 @@ The only allocatable type is a list node, which has two entries (a datum and nex
 
 The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are obviously used to enclose lists.  Integer literals (in decimal base) start with a number.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
 
-The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the if macro is implemented as follows:
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
 
-    (defmacro if (a b c)
-        `(cond 
-            (,a ,b)
-            (1 ,c)
+    (defmacro foreach (var list expr)
+        `(let ((,var 0)(nodePtr ,list))
+            (while nodePtr
+                (assign ,var (first nodePtr))
+                ,expr
+                (assign nodePtr (rest nodePtr))
+            )
         )
     )
 
@@ -40,7 +43,6 @@ Here is a list of basic forms that are supported:
   - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
   - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
   - (break [_expr_]) Break out of the current loop, with an optional value 
-  - Arithmetic expressions like +, -, rshift, lshift, and, or, xor (_operation_ _operand1_ operand2_)
 
 Other operators:
   - (bitwise-and x y)
@@ -57,7 +59,7 @@ Other operators:
 
 ## Implementation
 
-The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.l', which has a number of fundamental primitives that are written in LISP (for example, cons).
+The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp', which has a number of fundamental primitives that are written in LISP (for example, cons).
 
 The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
@@ -110,7 +112,7 @@ The data memory map looks like the following (lowest address on bottom):
  <tr><td>Global Variables
 </table>
 
-The garbage collector and allocator are written in LISP and are in runtime.l.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+The garbage collector and allocator are written in LISP and are in runtime.lisp.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
 
 The following instructions are supported:
 
