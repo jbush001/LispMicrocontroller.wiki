@@ -18,18 +18,6 @@ The only allocatable type is a list node, which has two entries (a datum and nex
 
 The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are obviously used to enclose lists.  Integer literals (in decimal base) start with a number.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
 
-The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
-
-    (defmacro foreach (var list expr)
-        `(let ((,var 0)(nodePtr ,list))
-            (while nodePtr
-                (assign ,var (first nodePtr))
-                ,expr
-                (assign nodePtr (rest nodePtr))
-            )
-        )
-    )
-
 Here is a list of basic forms that are supported:
 
   - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
@@ -56,6 +44,18 @@ Other operators:
   - (and x y)  Boolean, short circuit and
   - (or x y)  Boolean, short circuit or
   - (not x)  Boolean not
+
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
+
+    (defmacro foreach (var list expr)
+        `(let ((,var 0)(nodePtr ,list))
+            (while nodePtr
+                (assign ,var (first nodePtr))
+                ,expr
+                (assign nodePtr (rest nodePtr))
+            )
+        )
+    )
 
 ## Implementation
 
@@ -125,8 +125,8 @@ The following instructions are supported:
   <tr><td>cleanup<td>Yes<td>31<td>1<td>param param param retval<td>retval<td>Remove <i>param</i> values from stack,leaving top of stack intact.  Used to remove parameters after return from a function call.
 
   <tr><th colspan="7">Branch</td>
-  <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to _operand_
-  <tr><td>branch if false<td>Yes<td>27<td>3<td>testval<td><td>Pop the top value off stack and branch to _operand_ if the value is zero
+  <tr><td>goto<td>Yes<td>26<td>1<td><td><td>Unconditional branch to <i>operand</i>
+  <tr><td>branch if false<td>Yes<td>27<td>3<td>testval<td><td>Pop the top value off stack and branch to <i>operand</i> if the value is zero
 
   <tr><th colspan="7">Memory Access</td>
   <tr><td>load<td>No<td>4<td>2<td>ptr<td>value<td>Load a value from memory
@@ -135,7 +135,7 @@ The following instructions are supported:
 
   <tr><th colspan="7">Stack</td>
   <tr><td>push<td>Yes<td>25<td>1<td><td>val<td>Push integer immediate value onto top of stack. 
-  <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack
+  <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack and throw it away (drop)
   <tr><td>dup<td>No<td>13<td>1<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
   <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
   <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
