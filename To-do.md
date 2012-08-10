@@ -32,6 +32,8 @@ In order to create a proper closure, we need an environment associated with the 
 
 ### Proposal
 
+_Note that this only supports variable capture and not sharing of variables among multiple closure instances or persistence of data across multiple function calls, both of which can be useful constructs for creating data structures._
+
 The following code will be used as an example:
 
     (function gen-greater (x) (lambda (y) (> y x)))
