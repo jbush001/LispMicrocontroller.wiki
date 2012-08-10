@@ -138,7 +138,7 @@ The following instructions are supported:
   <tr><td>pop<td>No<td>3<td>2<td>value<td><td>Remove the top element from the stack and throw it away (drop)
   <tr><td>dup<td>No<td>13<td>1<td>val<td>val val<td>Push another copy of the value on the top of the stack onto the stack.
   <tr><td>get local<td>Yes<td>29<td>3<td><td>val<td>Get a local variable from the current stack frame (specified by parameter) and push onto top of stack
-  <tr><td>set local<td>Yes<td>30<td>3<td>val<td><td>Pop the value off the stop of the stack and save into stack frame variable specified by parameter.
+  <tr><td>set local<td>Yes<td>30<td>1<td>val<td>val<td>Save value at the top of the stack into stack frame variable specified by parameter (top of stack is left alone).
 
   <tr><th colspan="7">Arithmetic</td>
   <tr><td>add<td>No<td>6<td>2<td>augend addend<td>sum<td>Add top two values on stack and push result back on stack
