@@ -32,51 +32,27 @@ In order to create a proper closure, we need an environment associated with the 
 
 ### Proposal
 
-_Note that this only supports variable capture and not sharing of variables among multiple closure instances or persistence of data across multiple function calls, both of which can be useful constructs for creating data structures._
-
 The following code will be used as an example:
 
     (function gen-greater (x) (lambda (y) (> y x)))
 
 This is going to implicitly generate two functions: the inner anonymous lambda and the named function gen-greater. 
 
-This requires another code pass, because we need to mark outer funarg appropriately, and we won't know that when we first see it.
+1. Whenever we see a variable access inside a lambda for a variable that is declared externally, we need to create a new symbol and mark the inner symbol as a closure variable and put a reference to the outer symbol in it.  Note that this one will have stack slots reserved in the activation frame, just like any other local variable (this code is already implemented, but currently commented out).
 
-1. Whenever we see a variable access inside a lambda for a variable that is declared externally, we need to create a new symbol and record some state:
-<ul>
-  <li>Mark the outer symbol as a closure variable.  if the outer symbol is a parameter, we need to allocate a new local variable.  In this case, the parameter <i>x</i> to gen-greater will have a new local version.
-  <li>Mark the inner symbol as a closure variable and put a reference to the outer symbol in it.  Note that this one will have stack slots reserved in the activation frame, just like any other local variable
-</ul>
-Note that both the inner and outer symbols will have .  So we have two copies of the symbol _x_.  One is the parameter to gen-greater
+2. When we create a new lambda and it has closure variables, we will set up the environment.  First, we allocate a cell that will have two pointers: a code address and a pointer to the environment list.  We mark this with the tag 'closure'
 
-2. After we have the first pass of the function complete, insert some code at the beginning of the outer function that heap allocates the variable values and copies them into the local variable slots.  If this is a parameter, additionally copy the parameter value into the cell.  Note that these have normal stack slots reserved for them.  The type of these elements will be 'cell'.
-<pre>
-    (setlocal -1 (cons 0 0))
-</pre>
-3. Whenever we see a closure variable being dereferenced, we generate special code for it.  Here is how we load:
-<pre>
-    getlocal &lt;index&gt;
-    load
-</pre>
-And store
-<pre>
-    getlocal &lt;index&gt;
-    store
-</pre>
+3. Walk through all of the inner closure variables for the lambda and create code that copies the address of the code block into a list node (note that we will do this in a specific order that will be used later).
 
-4. When we create a new lambda _and_ it has closure variables, we will set up the environment.  First, we allocate a cell that will have two pointers: a code address and a pointer to the environment list.  We mark this with the tag 'closure'
-
-5. Walk through all of the inner closure variables for the lambda and create code that copies the address of the code block into a list node (note that we will do this in a specific order that will be used later).
-
-6. When we invoke a function with the 'call' instruction, check the tag.  If it is a bare function, we can branch directly to the address.  If it is a closure, we do a few extra steps:
+4. When we invoke a function with the 'call' instruction, check the tag.  If it is a bare function, we can branch directly to the address.  If it is a closure, we do a few extra steps:
 <ul>
    <li>Do a load from the first part of the cell to determine the actual function address
    <li>Load the pointer from the second part of the cell and push a hidden parameter on the stack (environment)
 </ul>
 
-7. In the prolog of a new [inner] function, we need to set up the local variables.  Note that these will already have stack slots reserved, so we simply need to walk the linked list and copy the pointers into the appropriate stack slot.
+5. In the prolog of a new [inner] function, we need to set up the local variables.  Note that these will already have stack slots reserved, so we simply need to walk the linked list and copy the pointers into the appropriate stack slot.
 
-8. When running the mark phase of garbage collection, we specifically detect a closure type and then walk the environment list of a cell marked as such.  Since this looks like a normal list, the existing recursive mark code will do the rest.
+6. When running the mark phase of garbage collection, we specifically detect a closure type and then walk the environment list of a cell marked as such.  Since this looks like a normal list, the existing recursive mark code will do the rest.
 
 ## Tail Recursion Optimization
 
