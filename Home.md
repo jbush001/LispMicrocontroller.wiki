@@ -10,9 +10,9 @@ The implementation of this core bears little resemblance to the original CONS ma
 
 The language is a lexically scoped LISP dialect with dynamic types.  Three basic types are supported:
 
-- Integers (16 bits)
-- Functions
-- Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional LISP implementations). This usually is used to contain linked list nodes--with the second element containing the 'next' pointer--but is capable of containing any two typed values.
+- 16-bit signed integer
+- Function reference
+- Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional LISP implementations). This is can containing any two typed values, but is usually used to represent linked list nodes, with the second element containing the 'next' pointer.
 
 The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters, which can be manipulated with standard list operators.
 
