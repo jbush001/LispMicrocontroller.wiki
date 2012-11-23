@@ -1,6 +1,6 @@
 ## Background
 
-A LISP machine is designed to directly execute the LISP language.  Rather than interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
+A LISP machine is designed to execute the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
 
 http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
 
@@ -8,26 +8,26 @@ The implementation of this core bears little resemblance to the original CONS ma
 
 ## Language
 
-The language is a lexically scoped LISP dialect.  Three basic types are supported:
+The language is a lexically scoped LISP dialect with dynamic types.  Three basic types are supported:
 
-- List nodes
 - Integers (16 bits)
 - Functions
+- Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional LISP implementations). This usually is used to contain linked list nodes--with the second element containing the 'next' pointer--but is capable of containing any two typed values.
 
-The only allocatable type is a list node, which has two entries (a datum and next pointer). Actually, it can be a pair of any two types, but it is used as a list most commonly. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters.  This isn't especially space efficient, but is convenient to deal with, since standard list manipulation operations can be applied to them.
+The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters, which can be manipulated with standard list operators.
 
-The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are obviously used to enclose lists.  Integer literals (in decimal base) start with a number.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
+The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are used to enclose lists.  Integer literals (in decimal base) are also supported.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
 
 Here is a list of basic forms that are supported:
 
-  - (first _expr_) Returns the first element of a list.  Same as car function in other LISP implementations.
-  - (rest _expr_) Returns remainder of list without first element.  Same as cdr function in other LISP implementations.
+  - (first _expr_) Returns the first element of a pair. If the operand is a pointer to a list, this will return the first element of the list. Same as car function in other LISP implementations.
+  - (rest _expr_) Returns the second element of a pair.  If the operand is a pointer to a list, this is the remainder of list without first element.  Same as cdr function in other LISP implementations.
   - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
-  - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (created either as a function argument or by using the 'let' construct), it is assumed to be global.
-  - (function (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope.
+  - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is assumed to be global.
+  - (function (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope (closures).
   - (function _name_ (_arg1 _arg2_...) _expr_) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (function (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
   - (if _test_expr_ _eval_if_true_ [_eval_if_false_]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
-  - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions.
+  - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions after _expr_.
   - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
   - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
   - (break [_expr_]) Break out of the current loop, with an optional value 
@@ -45,7 +45,7 @@ Other operators:
   - (or x y)  Boolean, short circuit or
   - (not x)  Boolean not
 
-The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote form (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote function (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
 
     (defmacro foreach (var list expr)
         `(let ((,var 0)(nodePtr ,list))
@@ -61,7 +61,7 @@ The compiler supports a simple LISP macro processor, which is actually a small L
 
 The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp', which has a number of fundamental primitives that are written in LISP (for example, cons).
 
-The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
+The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the top-of-stack register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
 Internally, the processor uses a harvard architecture. Program ROM is 21 bits wide, where the top 5 bits are the opcode and the low 16 bits are the operand.  
 
@@ -82,10 +82,10 @@ Data RAM is 19 bits wide, where the top bit is a flag used during garbage collec
 Type may be one of:
 
 - 00 Integer
-- 01 Pointer to list node
+- 01 Pointer to pair structure
 - 10 Function address
 
-The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes (and upon entry into the called function), the stack frame looks like this (stack grows down, top of stack is bottom entry):
+The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes, upon entry into the called function, the stack frame looks like this (stack grows down, top of stack is bottom entry):
 
 <table>
  <tr><td>param_n
