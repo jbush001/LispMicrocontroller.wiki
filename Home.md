@@ -22,7 +22,7 @@ Here is a list of basic forms that are supported:
 
   - (first _expr_) Returns the first element of a pair. If the operand is a pointer to a list, this will return the first element of the list. Same as car function in other LISP implementations.
   - (rest _expr_) Returns the second element of a pair.  If the operand is a pointer to a list, this is the remainder of list without first element.  Same as cdr function in other LISP implementations.
-  - (cons _first_ _rest_) Allocates a new list element.  Takes two arguments, which are the first and rest pointers respectively.
+  - (cons _first_ _rest_) Allocates a new pair.  Takes two arguments, which are the first and rest pointers respectively.
   - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is assumed to be global.
   - (function (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope (closures).
   - (function _name_ (_arg1 _arg2_...) _expr_) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (function (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
