@@ -30,7 +30,7 @@ Here is a list of basic forms that are supported:
   - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions after _expr_.
   - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
   - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
-  - (break [_expr_]) Break out of the current loop, with an optional value 
+  - (break [_expr_]) Break out of the current loop, with an optional value.  If the value is specified, the while expression will be set to that value.  Otherwise, it will be set to 0.
 
 Other operators:
   - (bitwise-and x y)
@@ -112,7 +112,7 @@ The data memory map looks like the following (lowest address on bottom):
  <tr><td>Global Variables
 </table>
 
-The garbage collector and allocator are written in LISP and are in runtime.lisp.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet (it should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer).  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+The garbage collector and allocator are written in LISP and are in runtime.lisp.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet.  It should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer.  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
 
 The following instructions are supported:
 
