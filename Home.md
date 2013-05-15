@@ -99,9 +99,9 @@ The stack grows downwards. When a function call is made, the caller pushes the p
  <tr><td>local_n
 </table>
 
-When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It then pushes the return address.  A called function may then use the 'reserve' instruction to allocate space for local variables.
+When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It then pushes the return address. If the compiler detects a tail recursive call, it will insert code to copy the parameter values back into the original frame, then will jump back to the beginning of a function, effectively creating a loop without allocating a new stack frame.
 
-The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
+A called function may use the 'reserve' instruction to allocate space for local variables. The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
 
 The data memory map looks like the following (lowest address on bottom):
 
