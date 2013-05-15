@@ -54,33 +54,6 @@ This is going to implicitly generate two functions: the inner anonymous lambda a
 
 6. When running the mark phase of garbage collection, we specifically detect a closure type and then walk the environment list of a cell marked as such.  Since this looks like a normal list, the existing recursive mark code will do the rest.
 
-## Tail Recursion Optimization
-
-Currently, tail recursive routines are not turned into loops.  Probably need to detect this at compile time. 
-
-A tail call can be detected relatively easily from LISP forms.  Generally, functions are called from inner to outer.  For example, in the expression 
-
-    (foo (bar a) (baz b))
-
-the functions will be called in the order baz, bar, foo.  Sequences are a bit different: the last function in a sequence may be a tail call. Special forms like if, while, etc are not actually calls and can be ignored.
-
-This can be implemented by adding an additional parameter to all evaluation functions called 'tailCall'.  This is set to 'true' when we begin compiling a lambda form.  Whenever we begin evaluating a function argument or initial arguments in a sequence, set the flag to false.
-
-When a tail call is encountered, we want to replace the arguments of the current activation record with the newly computed arguments, but leave the base pointer and return address intact.  In this fashion, the tail call does not actually grow the stack at all and behaves like a loop.
-
-Note that we must compute all of the new values of the arguments and store them separately before invoking the function call.  For example, consider:
-
-    (function recurse (a b)
-        (if (> a b)
-            (recurse (- a b) (- b 1))
-            b
-        )
-    )
-
-When we compute the value of the second parameter to the tailcall, we'd be tempted to simply store it in the parameter slot.  However, we can't because 'b' will be dereferenced when computing the first function value.
-
-Finally, it probably makes sense to explicitly detect tail recursion rather than optimizing all tail calls, because otherwise we need to deal with complexities of rearranging the frame (because there may be different numbers of parameters).  The compiler will see that a function is calling itself and insert code to copy the elements on the top of the stack back into the parameters in the current frame.  It will reset the stack pointer and then jump to the beginning of the function.
-
 ## Threads
 
 Since this is a stack machine, switching contexts is relatively easy: the stack pointer and instruction pointers needs to be changed.  The top of stack register also needs to be saved.
