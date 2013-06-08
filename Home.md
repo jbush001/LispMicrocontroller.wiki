@@ -59,7 +59,7 @@ The compiler supports a simple LISP macro processor, which is actually a small L
 
 ## Implementation
 
-The compiler converts the LISP code into machine code, which is then executed by a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp', which has a number of fundamental primitives that are written in LISP (for example, cons).
+The processor does not support an interactive mode (REPL loop).  Instead, code is compiled off-line into machine code, which can be loaded into the program ROM. The processor is a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp', which has a number of fundamental primitives that are written in LISP (for example, memory allocation and garbage collection).
 
 The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the top-of-stack register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
 
