@@ -20,17 +20,17 @@ The ` ' and , characters are reserved and are expanded by the compiler to (backq
 
 Here is a list of basic forms that are supported:
 
-  - (first _expr_) Returns the first element of a pair. If the operand is a pointer to a list, this will return the first element of the list. Same as car function in other LISP implementations.
-  - (rest _expr_) Returns the second element of a pair.  If the operand is a pointer to a list, this is the remainder of list without first element.  Same as cdr function in other LISP implementations.
-  - (cons _first_ _rest_) Allocates a new pair.  Takes two arguments, which are the first and rest pointers respectively.
-  - (assign _variablename_ _expr_) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is assumed to be global.
-  - (function (_arg1_ _arg2_...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope (closures).
-  - (function _name_ (_arg1 _arg2_...) _expr_) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign _name_ (function (_arg1_ _arg2_ ...) _expr_), but the compiler can do some extra optimizations because it knows the _name_ is constant.
-  - (if _test_expr_ _eval_if_true_ [_eval_if_false_]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
-  - (let ((_var1_ _initial_value1_) (_var2_ _initial_value2_)...) _expr_...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions after _expr_.
-  - (begin _expr_ _expr_...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
-  - (while _loopcond_  _expr_ _expr_...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
-  - (break [_expr_]) Break out of the current loop, with an optional value.  If the value is specified, the while expression will be set to that value.  Otherwise, it will be set to 0.
+  - (first <i>expr</i>) Returns the first element of a pair. If the operand is a pointer to a list, this will return the first element of the list. Same as car function in other LISP implementations.
+  - (rest <i>expr</i>) Returns the second element of a pair.  If the operand is a pointer to a list, this is the remainder of list without first element.  Same as cdr function in other LISP implementations.
+  - (cons <i>first</i> <i>rest</i>) Allocates a new pair.  Takes two arguments, which are the first and rest pointers respectively.
+  - (assign <i>variablename</i> <i>expr</i>) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is assumed to be global.
+  - (function (<i>arg1</i> <i>arg2</i>...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope (closures).
+  - (function <i>name</i> (</i>arg1<i> <i>arg2</i>...) <i>expr</i>) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign <i>name</i> (function (<i>arg1</i> <i>arg2</i> ...) _expr_), but the compiler can do some extra optimizations because it knows the <i>name</i> is constant.
+  - (if <i>test_expr</i> <i>eval_if_true</i> [<i>eval_if_false</i>]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
+  - (let ((<i>var1</i> <i>initial_value1</i>) (<i>var2 initial_value2</i>)...) <i>expr</i>...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions after _expr_.
+  - (begin <i>expr expr</i>...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
+  - (while <i>loopcond expr expr</i>...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
+  - (break [<i>expr</i>]) Break out of the current loop, with an optional value.  If the value is specified, the while expression will be set to that value.  Otherwise, it will be set to 0.
 
 Other operators:
   - (bitwise-and x y)
