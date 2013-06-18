@@ -52,10 +52,7 @@ The compiler supports a simple LISP macro processor, which is actually a small L
             (while nodePtr
                 (assign ,var (first nodePtr))
                 ,expr
-                (assign nodePtr (rest nodePtr))
-            )
-        )
-    )
+                (assign nodePtr (rest nodePtr)))))
 
 ## Implementation
 
