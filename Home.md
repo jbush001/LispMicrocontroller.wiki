@@ -14,7 +14,7 @@ The language is a lexically scoped LISP dialect with dynamic types.  Three basic
 - Function reference
 - Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional LISP implementations). This is can containing any two typed values, but is usually used to represent linked list nodes, with the second element containing the 'next' pointer.
 
-The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime.  As a consequence of this, strings are not natively supported.  However, the compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters, which can be manipulated with standard list operators.
+The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime. Strings are represented as lists of characters, which can be manipulated with standard list operators. The compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters (built with a sequence of 'cons' calls)
 
 The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are used to enclose lists.  Integer literals (in decimal base) are also supported.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
 
