@@ -1,6 +1,6 @@
 ## Background
 
-A LISP machine is designed to execute the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but it rather quickly faded into obscurity.
+A LISP machine natively executes the LISP language.  Rather than directly interpreting code in the form of list data structures, the code is usually compiled to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but has since faded into obscurity.
 
 http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
 
@@ -8,29 +8,29 @@ The implementation of this core bears little resemblance to the original CONS ma
 
 ## Language
 
-The language is a lexically scoped LISP dialect with dynamic types.  Three basic types are supported:
+The language is a lexically scoped LISP dialect with dynamic types.  It supports three basic types:
 
 - 16-bit signed integer
 - Function reference
 - Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional LISP implementations). This is can containing any two typed values, but is usually used to represent linked list nodes, with the second element containing the 'next' pointer.
 
-The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary, which greatly simplifies the runtime. Strings are represented as lists of characters, which can be manipulated with standard list operators. The compiler will convert literal strings (surrounded by double quotes) automatically into lists of characters (built with a sequence of 'cons' calls)
+The only dynamically allocatable type is the pair. The advantage of having a fixed size type is that compaction is unnecessary. This simplifies the runtime.  The compiler represents strings as lists of characters.  Standard list operators can manipulate these. The compiler converts literal strings (surrounded by double quotes) into lists of characters built with a sequence of 'cons' calls.
 
-The ` ' and , characters are reserved and are expanded by the compiler to (backquote _expr_) (quote _expr_) and (unquote _expr) respectively.  The double quote (") character is used to delimit strings, and parenthesis are used to enclose lists.  Integer literals (in decimal base) are also supported.  Other than that, all other non-whitespace characters are valid identifier characters. It is perfectly valid to name a function %^@#&^*, for example.  
+The compiler expands the ` ' and , characters to (backquote _expr_) (quote _expr_) and (unquote _expr).  The double quote (") character delimits strings, and parenthesis enclose lists.  Integer literals (in decimal base) are also supported.  Other than that, all other non-whitespace characters are valid identifier characters. It is valid to name a function %^@#&^*, for example.  
 
-Here is a list of basic forms that are supported:
+Here is a list of basic forms that the compiler supports:
 
-  - (first <i>expr</i>) Returns the first element of a pair. If the operand is a pointer to a list, this will return the first element of the list. Same as car function in other LISP implementations.
-  - (rest <i>expr</i>) Returns the second element of a pair.  If the operand is a pointer to a list, this is the remainder of list without first element.  Same as cdr function in other LISP implementations.
+  - (first <i>expr</i>) Returns the first element of a pair. If the operand is a pointer to a list, this returns the first element of the list. Same as car function in other LISP implementations.
+  - (rest <i>expr</i>) Returns the second element of a pair.  If the operand is a pointer to a list, this is the rest of list without first element.  Same as cdr function in other LISP implementations.
   - (cons <i>first</i> <i>rest</i>) Allocates a new pair.  Takes two arguments, which are the first and rest pointers respectively.
-  - (assign <i>variablename</i> <i>expr</i>) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is assumed to be global.
+  - (assign <i>variablename</i> <i>expr</i>) Assign a value to a variable.  If the variable is not in a local scope (either as a function argument or created using the 'let' construct), it is a global variable.
   - (function (<i>arg1</i> <i>arg2</i>...) _expr_) Creates a new anonymous function object.  The second parameter is a list of argument names, and the third is an expression to evaluate.  Note that a function cannot currently use variables from its surrounding scope (closures).
   - (function <i>name</i> (</i>arg1<i> <i>arg2</i>...) <i>expr</i>) Can only be used at the outermost scope level.  Creates a function in the global namespace.  Roughly equivalent to (assign <i>name</i> (function (<i>arg1</i> <i>arg2</i> ...) _expr_), but the compiler can do some extra optimizations because it knows the <i>name</i> is constant.
-  - (if <i>test_expr</i> <i>eval_if_true</i> [<i>eval_if_false</i>]) Conditional. If the test expression is true, the second parameter will be evaluated.  If it is not, the optional third parameter will be evaluated (else clause).
+  - (if <i>test_expr</i> <i>eval_if_true</i> [<i>eval_if_false</i>]) Conditional. If the test expression is true, the second parameter is evaluated.  If it is not, the optional third parameter is evaluated (else clause).
   - (let ((<i>var1</i> <i>initial_value1</i>) (<i>var2 initial_value2</i>)...) <i>expr</i>...) Creates local variables in a new scope.  Note that, unlike some other forms, this one allows a sequence of multiple expressions after _expr_.
-  - (begin <i>expr expr</i>...) Evaluate a sequence of expressions in order.  The value of this expression will be the value of the last expression in the block.
-  - (while <i>loopcond expr expr</i>...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and will eval all subsequent arguments in the list.
-  - (break [<i>expr</i>]) Break out of the current loop, with an optional value.  If the value is specified, the while expression will be set to that value.  Otherwise, it will be set to 0.
+  - (begin <i>expr expr</i>...) Evaluate a sequence of expressions in order.  The value of this expression is the value of the last expression in the block.
+  - (while <i>loopcond expr expr</i>...) Basic loop construct.  Execute until a condition is false.  Note that this implicitly creates a (begin) and evaluate all subsequent arguments in the list.
+  - (break [<i>expr</i>]) Break out of the current loop, with an optional value.  If the value is specified, the while expression is set to that value.  Otherwise, it is set to 0.
 
 Other operators:
   - (bitwise-and x y)
@@ -45,7 +45,7 @@ Other operators:
   - (or x y)  Boolean, short circuit or
   - (not x)  Boolean not
 
-The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the LISP expression is evaluated and the return value of the expression is inserted into the code.  The simplest way to use the macro functionality is to use the backquote function (`), which will copy the contents of a list verbatim except for elements that are preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
+The compiler supports a simple LISP macro processor, which is actually a small LISP interpreter.  When a macro is invoked, the compiler evaluates the LISP expression inserts the return value into the code.  The simplest way to use the macro functionality is to use the backquote function (`), which copies the contents of a list verbatim except for elements preceded by a comma (which are evaluated).  For example, the foreach macro is implemented as follows:
 
     (defmacro foreach (var list expr)
         `(let ((,var 0)(nodePtr ,list))
@@ -56,11 +56,11 @@ The compiler supports a simple LISP macro processor, which is actually a small L
 
 ## Implementation
 
-The processor does not support an interactive mode (REPL loop).  Instead, code is compiled off-line into machine code, which can be loaded into the program ROM. The processor is a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp', which has a number of fundamental primitives that are written in LISP (for example, memory allocation and garbage collection).
+The processor does not support an interactive mode (REPL loop).  Instead, code is compiled off-line into machine code and loaded into program ROM. The processor is a multi-cycle hardware stack machine with random-logic decode and next state control. When the compiler starts, it automatically reads the file 'runtime.lisp'. This contains fundamental primitives written in LISP such as memory allocation and garbage collection.
 
-The top stack element is cached in an internal register, which allows binary operations to execute with a single memory reference.  For example, when an add is performed, the first cycle fetches the next-on-stack value from RAM.  In the second cycle, the values is added to the top-of-stack register and the result is placed back into the top-of-stack register.  The stack pointer is also updated in this cycle to reflect the other operand being popped off the stack.
+The processor caches the top stack element in an internal register. This allows binary operations to execute with a single memory reference.  For example, when the processor executes an add, it fetches the next-on-stack value from RAM in the first cycle. During the second cycle, it adds the value to the top-of-stack register and stores the result back into the top-of-stack register.  The stack pointer is also updated in this cycle to reflect popping the other operand off the stack.
 
-Internally, the processor uses a harvard architecture. Program ROM is 21 bits wide, where the top 5 bits are the opcode and the low 16 bits are the operand.  
+The processor uses a Harvard architecture. Program ROM is 21 bits wide. The top 5 bits store the opcode and the bottom 16 bits are the operand.  
 
 <pre>
     +--------+------------------------+
@@ -68,7 +68,7 @@ Internally, the processor uses a harvard architecture. Program ROM is 21 bits wi
     +--------+------------------------+
 </pre>
 
-Data RAM is 19 bits wide, where the top bit is a flag used during garbage collection, the next 2 bits denote the type of an element, and the bottom 16 bits hold the value.  The top-of-stack register is also 19 bits and retains the tag.
+Data RAM is 19 bits wide. The top bit is a flag used during garbage collection, the next 2 bits denote the type of an element, and the bottom 16 bits hold the value.  The top-of-stack register is also 19 bits and retains the tag.
 
 <pre>
     +--+----+------------------------+
@@ -82,7 +82,7 @@ Type may be one of:
 - 01 Pointer to pair structure
 - 10 Function address
 
-The stack grows downwards. When a function call is made, the caller pushes the parameters on the stack from right to left.  After the call instruction executes, upon entry into the called function, the stack frame looks like this (stack grows down, top of stack is bottom entry):
+The stack grows downwards. When a function is called, the caller pushes the parameters on the stack from right to left.  Upon entry into the called function, the stack frame looks like this (top of stack is bottom entry):
 
 <table>
  <tr><td>param_n
@@ -96,9 +96,9 @@ The stack grows downwards. When a function call is made, the caller pushes the p
  <tr><td>local_n
 </table>
 
-When the function call is made, the processor will automatically push the current base pointer on the stack and set the base pointer register to point to the stack location where it is saved.  It then pushes the return address. If the compiler detects a tail recursive call, it will insert code to copy the parameter values back into the original frame, then will jump back to the beginning of a function, effectively creating a loop without allocating a new stack frame.
+The call instruction pushes the current base pointer on the stack and adjusts the base pointer register to point to the current stack location.  It then pushes the return address. If the compiler detects a tail recursive call, it inserts code to copy the parameter values back into the original frame, then jumps back to the beginning of a function, looping without allocating a new stack frame.
 
-A called function may use the 'reserve' instruction to allocate space for local variables. The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets are used to access local variables and positive offsets are used to access parameters passed into the function from the caller.
+A called function may use the 'reserve' instruction to allocate space for local variables. The getlocal/setlocal functions use a signed offset from the base pointer register.  Negative offsets access local variables and positive offsets access parameters passed into the function from the caller.
 
 The data memory map looks like the following (lowest address on bottom):
 
@@ -109,9 +109,9 @@ The data memory map looks like the following (lowest address on bottom):
  <tr><td>Global Variables
 </table>
 
-The garbage collector and allocator are written in LISP and are in runtime.lisp.  The garbage collector is a simple mark/sweep allocator.  It begins walking entries in the global variable space and stack (the size and location of global variables are encoded in several built-in variables that the compiler creates).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether this has been marked yet.  It should be noted that this bit is associated with the memory location, where other tag bits are associated with the pointer.  If the bit is marked, the cell is skipped, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it is marked.  The sweep phase simply walks all heap blocks and puts any that do not have this bit set into the global free list.
+The garbage collector and allocator are written in LISP and are in runtime.lisp.  The garbage collector is a simple mark/sweep allocator.  It walks entries in the global variable space and stack (several built-in variables that the compiler creates encode the memory range of global variables).  The garbage collector checks the tag field to determine which pointers refer to list cells.  For each list cell, the highest bit in the tag field of the first entry of the list cell indicates whether it has marked this yet. This bit is associated with the memory location, where other tag bits are associated with the pointer.  If the bit is marked, the garbage collector skips the cell, both as an optimization and to avoid going into an infinite loop if there is a cycle in the pointers. Otherwise it marks it.  The sweep phase walks all heap blocks and puts any that do not have this bit set into the global free list.
 
-The following instructions are supported:
+The processor supports the following instructions:
 
 <table>
   <tr><th>Name<th>Operand<th>Opcode<th>Cycles<th>Stack Before<th>Stack After<th>Description
