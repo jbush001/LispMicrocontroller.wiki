@@ -1,6 +1,6 @@
 ## Background
 
-A LISP machine natively executes the LISP language.  Rather than directly interpreting code in the form of list data structures, it usually compiles the code to an intermediate instruction set that it optimized for LISP execution.  In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT.  A few companies commercialized the technology in the 80s, but has since faded into obscurity.
+A LISP machine natively executes the LISP language. Rather than directly interpreting code in the form of list data structures, they usually compile the code to an intermediate instruction set that is optimized for LISP execution. In the mid 70s, a group of computer scientists built a LISP machine called 'CONS' at MIT. A few companies commercialized the technology in the 80s, but has since faded into obscurity.
 
 http://www.textfiles.com/bitsavers/pdf/mit/cadr/Greenblatt-The_LISP_Machine-1975.pdf
 
