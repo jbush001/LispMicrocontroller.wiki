@@ -21,6 +21,7 @@ The language is a lexically scoped LISP dialect with dynamic types.  It supports
   LISP implementations). This is can containing any two typed values, but is
   usually used to represent linked list nodes, with the second element
   containing the 'next' pointer.
+- Function reference
 - Closure reference
 
 The only dynamically allocatable type is the pair. The advantage of having a
