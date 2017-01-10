@@ -21,8 +21,10 @@ The language is a lexically scoped LISP dialect with dynamic types.  It supports
   LISP implementations). This is can containing any two typed values, but is
   usually used to represent linked list nodes, with the second element
   containing the 'next' pointer.
-- Function reference
-- Closure reference
+- Function pointer
+- Closure pointer. A [closure](https://en.wikipedia.org/wiki/Closure_(computer_programming))
+  is a pair that contains an anonymous function pointer bundled and a linked 
+  list of variables captured from the environment is was created in.
 
 The only dynamically allocatable type is the pair. The advantage of having a
 fixed size type is that compaction is unnecessary, which simplifies the
@@ -122,7 +124,6 @@ the stack.
 
 The processor uses a Harvard architecture. Program ROM is 21 bits wide. The top
 5 bits store the opcode and the bottom 16 bits are the operand.
-
 
 <img width="434" src="wiki/instruction-format.png"/>
 
