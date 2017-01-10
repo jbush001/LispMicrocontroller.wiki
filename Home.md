@@ -52,8 +52,7 @@ Here is a list of basic forms that the compiler supports:
     created using the 'let' construct), it is a global variable.
   - (function (<i>arg1</i> <i>arg2</i>...) _expr_) Creates a new anonymous
     function object. The second parameter is a list of argument names, and the
-    third is an expression to evaluate. Note that a function cannot currently
-    use variables from its surrounding scope (closures).
+    third is an expression to evaluate.
   - (function <i>name</i> (</i>arg1<i> <i>arg2</i>...) <i>expr</i>) Can only be
     used at the outermost scope level. Creates a function in the global
     namespace. Roughly equivalent to (assign <i>name</i> (function (<i>arg1</i>
