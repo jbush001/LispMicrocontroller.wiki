@@ -124,13 +124,13 @@ The processor uses a Harvard architecture. Program ROM is 21 bits wide. The top
 5 bits store the opcode and the bottom 16 bits are the operand.
 
 
-<img width="434" src="instruction-format.png"/>
+<img width="434" src="wiki/instruction-format.png"/>
 
 Data RAM is 19 bits wide. The top bit is a flag used during garbage collection,
 the next 2 bits denote the type of an element, and the bottom 16 bits hold the
 value. The top-of-stack register is also 19 bits and retains the tag.
 
-<img width="410" src="data-format.png"/>
+<img width="410" src="wiki/data-format.png"/>
 
 Type may be one of:
 
@@ -143,7 +143,7 @@ The stack grows downwards. When a function is called, the caller pushes the
 parameters on the stack from right to left. Upon entry into the called
 function, the stack frame looks like this (top of stack is bottom entry):
 
-<img width="300" src="stack-frame.png">
+<img width="300" src="wiki/stack-frame.png">
 
 The call instruction pushes the current base pointer on the stack and adjusts
 the base pointer register to point to the current stack location. It then
@@ -159,7 +159,7 @@ access parameters passed into the function from the caller.
 
 The data memory map looks like the following (lowest address on bottom):
 
-<img width="200" src="memory-map.png"/>
+<img width="200" src="wiki/memory-map.png"/>
 
 The garbage collector and allocator are written in LISP and are in
 runtime.lisp. The garbage collector uses a mark/sweep algorithm. It walks
