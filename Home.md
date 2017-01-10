@@ -14,7 +14,8 @@ machine, but has the same basic design philosophy.
 
 ## Language
 
-The language is a lexically scoped LISP dialect with dynamic types.  It supports four basic types:
+The language is a lexically scoped LISP dialect with dynamic types.  
+It supports four basic types:
 
 - 16-bit signed integer
 - Pointer to a "Pair" structure (sometimes called a "cons cell" in traditional
@@ -28,16 +29,22 @@ The language is a lexically scoped LISP dialect with dynamic types.  It supports
 
 The only dynamically allocatable type is the pair. The advantage of having a
 fixed size type is that compaction is unnecessary, which simplifies the
-runtime. The compiler represents strings as lists of characters. Standard list
-operators can manipulate these. The compiler converts literal strings
-(surrounded by double quotes) into lists of characters built with a sequence of
-'cons' calls.
+runtime. 
+
+Unlike most Lisp interpreters, this processor doesn’t support a REPL 
+(read/evaluate/print loop). The compiler builds the program on a host 
+machine and preloads into instruction memory on the device.
 
 The compiler expands the ` ' and , characters to (backquote _expr_) (quote
 _expr_) and (unquote _expr). The double quote (") character delimits strings,
 and parenthesis enclose lists. The compiler also supports integer literals (in
 decimal base). Other than that, all other non-whitespace characters are valid
 identifier characters.
+
+The compiler represents strings as lists of characters. Standard list
+operators can manipulate these. The compiler converts literal strings
+(surrounded by double quotes) into lists of characters built with a sequence of
+'cons' calls.
 
 Here is a list of basic forms that the compiler supports:
 
