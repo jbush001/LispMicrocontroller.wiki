@@ -35,14 +35,8 @@ Unlike most Lisp interpreters, this processor doesn’t support a REPL
 (read/evaluate/print loop). The compiler builds the program on a host 
 machine and preloads into instruction memory on the device.
 
-The compiler expands the ` ' and , characters to (backquote _expr_) (quote
-_expr_) and (unquote _expr). The double quote (") character delimits strings,
-and parenthesis enclose lists. The compiler also supports integer literals (in
-decimal base). Other than that, all other non-whitespace characters are valid
-identifier characters.
-
-The compiler represents strings as lists of characters. Standard list
-operators can manipulate these. The compiler converts literal strings
+The compiler represents strings as lists of characters. Programs can manipulate
+these using standard list operators. The compiler converts literal strings
 (surrounded by double quotes) into lists of characters built with a sequence of
 'cons' calls.
 
@@ -100,10 +94,13 @@ Other operators:
 
 The compiler supports a simple LISP macro processor, which is actually a small
 LISP interpreter. When a macro is invoked, the compiler evaluates the LISP
-expression inserts the return value into the code. The simplest way to use the
-macro functionality is to use the backquote function (`), which copies the
-contents of a list verbatim except for elements preceded by a comma (which are
-evaluated). For example, the foreach macro is implemented as follows:
+expression inserts the return value into the code. The compiler expands the 
+` ' and , characters to (backquote _expr_) (quote _expr_) and (unquote _expr).
+
+The simplest way to use the macro functionality is to use the backquote function, 
+which copies the contents of a list verbatim except for elements preceded by a 
+comma (which are evaluated). For example, the foreach macro is implemented as 
+follows:
 
     (defmacro foreach (var list expr)
         `(let ((,var 0)(nodePtr ,list))
@@ -114,10 +111,8 @@ evaluated). For example, the foreach macro is implemented as follows:
 
 ## Implementation
 
-The processor does not support an interactive mode (REPL loop). Instead, code
-is compiled off-line into machine code and loaded into program ROM. The
-processor is a multi-cycle hardware stack machine with random-logic decode and
-next state control. When the compiler starts, it automatically reads the file
+The processor is a multi-cycle hardware stack machine with random-logic decode and
+next state control. When the compiler starts, it reads the file
 'runtime.lisp'. This contains fundamental primitives written in LISP such as
 memory allocation and garbage collection.
 
@@ -164,6 +159,13 @@ A called function may use the 'reserve' instruction to allocate space for local
 variables. The getlocal/setlocal functions use a signed offset from the base
 pointer register. Negative offsets access local variables and positive offsets
 access parameters passed into the function from the caller.
+
+The called function pushes its return value onto the stack. The RETURN
+instruction restores the frame pointer and moves the stack back to the address
+before the CALL instruction was invoked. Because the top-of-stack is cached
+in a register, the return value remains there. The calling function then
+uses the CLEANUP instruction to remove its parameters, once again preserving
+the return value in the top-of-stack register.
 
 The data memory map looks like the following (lowest address on bottom):
 
