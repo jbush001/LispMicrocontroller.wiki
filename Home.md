@@ -25,13 +25,14 @@ It supports four basic types:
 - Function pointer
 - Closure pointer. A [closure](https://en.wikipedia.org/wiki/Closure_(computer_programming))
   is a pair that contains an anonymous function pointer bundled and a linked 
-  list of variables captured from the environment is was created in.
+  list of variables captured from the environment it was created in.
 
 The only dynamically allocatable type is the pair. The advantage of having a
 fixed size type is that compaction is unnecessary, which simplifies the
 runtime. 
 
-Unlike most Lisp interpreters, this processor doesn’t support a REPL 
+Unlike most Lisp interpreters, this processor doesn’t support a 
+[REPL](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop) 
 (read/evaluate/print loop). The compiler builds the program on a host 
 machine and preloads into instruction memory on the device.
 
@@ -94,13 +95,15 @@ Other operators:
 
 The compiler supports a simple LISP macro processor, which is actually a small
 LISP interpreter. When a macro is invoked, the compiler evaluates the LISP
-expression inserts the return value into the code. The compiler expands the 
-` ' and , characters to (backquote _expr_) (quote _expr_) and (unquote _expr).
+expression inserts the return value into the code. The compiler expands the '
+character into the form (quote _expr_).
 
 The simplest way to use the macro functionality is to use the backquote function, 
-which copies the contents of a list verbatim except for elements preceded by a 
-comma (which are evaluated). For example, the foreach macro is implemented as 
-follows:
+which copies the contents of a list verbatim except for elements that are in a 
+'unquote' form. As a shorthand, the compiler expands ` and , prefixes to 
+(backquote _expr_) and (unquote _expr).
+
+For example, the foreach macro is be implemented as follows:
 
     (defmacro foreach (var list expr)
         `(let ((,var 0)(nodePtr ,list))
@@ -111,13 +114,14 @@ follows:
 
 ## Implementation
 
-The processor is a multi-cycle hardware stack machine with random-logic decode and
-next state control. When the compiler starts, it reads the file
+The processor is a multi-cycle hardware stack machine with 
+[random-logic](https://en.wikipedia.org/wiki/Random_logic) 
+decode and next state control. When the compiler starts, it reads the file
 'runtime.lisp'. This contains fundamental primitives written in LISP such as
 memory allocation and garbage collection.
 
 The processor caches the top stack element in an internal register. This allows
-binary operations to execute with a single memory reference. For example, when
+binary operations to execute with a single memory access. For example, when
 the processor executes an add, it fetches the next-on-stack value from RAM in
 the first cycle. During the second cycle, it adds the value to the top-of-stack
 register and stores the result back into the top-of-stack register. The stack
@@ -130,8 +134,9 @@ The processor uses a Harvard architecture. Program ROM is 21 bits wide. The top
 <img width="434" src="wiki/instruction-format.png"/>
 
 Data RAM is 19 bits wide. The top bit is a flag used during garbage collection,
-the next 2 bits denote the type of an element, and the bottom 16 bits hold the
-value. The top-of-stack register is also 19 bits and retains the tag.
+the next 2 bits denote the type of an element (as described above), and the 
+bottom 16 bits hold the value. The top-of-stack register is also 19 bits and 
+retains the tag.
 
 <img width="410" src="wiki/data-format.png"/>
 
