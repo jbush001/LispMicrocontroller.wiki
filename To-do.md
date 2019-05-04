@@ -23,37 +23,6 @@ Currently performing operations on invalid object types will have undefined beha
 
 Checking is relatively easy to do in hardware routines (and can be done with no performance penalty), but need to figure out what to do when a check fails.  At very least, may want to flag an error and stop running.  Some LISP implementations use a conditions/restarts, which would be more complicated.
 
-
-## Closures
-
-Currently, 'function' is a fundamental tagged type.  However, the data portion of a function is simply a pointer to the code block.  When the function is invoked, the processor jumps directly to that address.
-
-In order to create a proper closure, we need an environment associated with the function pointer. Because this is a stack based architecture, the environment will be invalid after a function returns.  We don't want to give up the convenience and performance of the stack based architecture, so we must dynamically allocate space for closure variables when they are needed and copy into them.
-
-### Proposal
-
-The following code will be used as an example:
-
-    (function gen-greater (x) (lambda (y) (> y x)))
-
-This is going to implicitly generate two functions: the inner anonymous lambda and the named function gen-greater. 
-
-1. Whenever we see a variable access inside a lambda for a variable that is declared externally, we need to create a new symbol and mark the inner symbol as a closure variable and put a reference to the outer symbol in it.  Note that this one will have stack slots reserved in the activation frame, just like any other local variable (this code is already implemented, but currently commented out).
-
-2. When we create a new lambda and it has closure variables, we will set up the environment.  First, we allocate a cell that will have two pointers: a code address and a pointer to the environment list.  We mark this with the tag 'closure'
-
-3. Walk through all of the inner closure variables for the lambda and create code that copies the address of the code block into a list node (note that we will do this in a specific order that will be used later).
-
-4. When we invoke a function with the 'call' instruction, check the tag.  If it is a bare function, we can branch directly to the address.  If it is a closure, we do a few extra steps:
-<ul>
-   <li>Do a load from the first part of the cell to determine the actual function address
-   <li>Load the pointer from the second part of the cell and push a hidden parameter on the stack (environment)
-</ul>
-
-5. In the prolog of a new [inner] function, we need to set up the local variables.  Note that these will already have stack slots reserved, so we simply need to walk the linked list and copy the pointers into the appropriate stack slot.
-
-6. When running the mark phase of garbage collection, we specifically detect a closure type and then walk the environment list of a cell marked as such.  Since this looks like a normal list, the existing recursive mark code will do the rest.
-
 ## Threads
 
 Since this is a stack machine, switching contexts is relatively easy: the stack pointer and instruction pointers needs to be changed.  The top of stack register also needs to be saved.
